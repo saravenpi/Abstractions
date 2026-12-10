@@ -54,7 +54,6 @@ impl FaunaRecent {
         if record.body.len() > FAUNA_BODY_MAX || !record.head.time.is_finite() || older {
             return None;
         }
-        let star = record.head.frame.star();
         let latest = if let Some(idx) = self.slots.iter().position(|slot| slot.seq == 0) {
             if self.slots.len() == FAUNA_DEPTH {
                 self.start = (idx + 1) % FAUNA_DEPTH;
@@ -64,11 +63,10 @@ impl FaunaRecent {
             self.slots.push(Latest {
                 head: Head { ..record.head },
                 body: Vec::with_capacity(FAUNA_BODY_MAX),
-                star,
+                star: record.head.frame.star(),
                 seq: 0,
             });
-            let last = self.slots.len() - 1;
-            &mut self.slots[last]
+            self.slots.last_mut().expect("a slot was just pushed")
         } else {
             let slot = self.start;
             self.start = (self.start + 1) % FAUNA_DEPTH;
@@ -77,9 +75,9 @@ impl FaunaRecent {
         latest.head = record.head;
         latest.body.clear();
         latest.body.extend_from_slice(record.body);
-        latest.star = star;
+        latest.star = record.head.frame.star();
         latest.seq = seq;
-        Some(star)
+        Some(record.head.frame.star())
     }
 }
 
@@ -149,12 +147,12 @@ impl Room {
             if newest.star != target_star || newest.seq <= sent {
                 continue;
             }
-            for latest in recent.iter() {
-                let due = latest.seq > sent
-                    && (latest.seq > self.relayed || latest.head.time == newest.head.time);
-                if due {
-                    offer(&mut self.batch, latest, conn, out);
-                }
+            let due = recent.iter().filter(|latest| {
+                latest.seq > sent
+                    && (latest.seq > self.relayed || latest.head.time == newest.head.time)
+            });
+            for latest in due {
+                offer(&mut self.batch, latest, conn, out);
             }
             self.fauna.sent[to][from] = newest.seq;
         }

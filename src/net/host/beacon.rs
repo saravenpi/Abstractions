@@ -2,6 +2,9 @@
 
 use std::time::Duration;
 
+use abstractions_net::lan::Beacon;
+use abstractions_net::room::RoomConfig;
+use abstractions_net::wire::PROTOCOL;
 use bevy::prelude::*;
 
 use super::Hosted;
@@ -9,6 +12,20 @@ use crate::net::Players;
 
 /// Least time between two updates of the beacon.
 pub const UPDATE_EVERY: Duration = Duration::from_secs(1);
+
+/// Returns the beacon of a world served on `port` with the certificate `key`, with the host
+/// as its one player.
+pub(super) fn beacon_of(config: RoomConfig, port: u16, key: [u8; 32]) -> Beacon {
+    Beacon {
+        protocol: PROTOCOL,
+        version: config.version,
+        name: config.name,
+        players: 1,
+        cap: config.cap,
+        port,
+        key,
+    }
+}
 
 /// Announces how many players the world holds: the others and the host.
 pub fn count(

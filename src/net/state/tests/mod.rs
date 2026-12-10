@@ -5,6 +5,7 @@
 mod copy;
 mod fleet;
 mod frames;
+mod frames_orbit;
 mod latency;
 mod live;
 mod puppets;

@@ -144,12 +144,8 @@ fn parked_heartbeats_and_disconnect_while_piloted() {
     send_ship(&mut room, c1, 1, 100.2, &mut out);
     send_ship(&mut room, c2, 2, 100.2, &mut out);
     room.tick(100.2, &mut out);
-    room.message(
-        c2,
-        ClientMsg::Ship(ShipAct::Board(PlayerId(1))),
-        100.5,
-        &mut out,
-    );
+    let board = ClientMsg::Ship(ShipAct::Board(PlayerId(1)));
+    room.message(c2, board, 100.5, &mut out);
     room.tick(100.5, &mut out);
     out.clear();
     room.tick(103.0, &mut out);
@@ -168,11 +164,7 @@ fn parked_heartbeats_and_disconnect_while_piloted() {
     }]));
     assert!(messages(&out, c3).contains(&world));
     out.clear();
-    room.message(
-        c2,
-        ClientMsg::Ship(ShipAct::Leave(PlayerId(1))),
-        104.5,
-        &mut out,
-    );
+    let leave = ClientMsg::Ship(ShipAct::Leave(PlayerId(1)));
+    room.message(c2, leave, 104.5, &mut out);
     assert!(messages(&out, c3).contains(&ServerMsg::Ship(ShipEvent::Gone(PlayerId(1)))));
 }

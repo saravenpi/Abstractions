@@ -30,6 +30,30 @@ pub(super) struct Context<'a> {
     pub(super) local: f64,
 }
 
+/// Returns the wire body of local `ship`, once `converted` into the frame it is sent in.
+fn body_of(ship: &Ship, converted: Pose) -> ShipBody {
+    ShipBody {
+        position: converted.pos,
+        velocity: converted.vel.as_vec3(),
+        rotation: converted.rot.as_quat(),
+        throttle: ship.throttle as f32,
+        gear: ship.gear as f32,
+        damage: ship.damage as f32,
+        landed: ship.landed,
+        headlight: ship.headlight,
+        ..ShipBody::default()
+    }
+}
+
+/// Returns the game frame a remote ship in `frame` is shown in: its planet, or the anchor frame of
+/// the system it flies in.
+fn destination(frame: wire::Frame, anchor: Option<Frame>) -> Frame {
+    match frame {
+        wire::Frame::Surface(body) | wire::Frame::Around(body) => Frame::Surface(body),
+        wire::Frame::System(star) => anchor.unwrap_or(Frame::System(star)),
+    }
+}
+
 /// Seeds `remotes.ships[ship_id]` from local `ship` so swapping away or yielding never blinks.
 pub(super) fn seed_track(
     ship_id: PlayerId,
@@ -53,17 +77,7 @@ pub(super) fn seed_track(
     let Some(converted) = bodies.convert(pose, from, Place::from(wire_frame), ctx.clock) else {
         return;
     };
-    let body = ShipBody {
-        position: converted.pos,
-        velocity: converted.vel.as_vec3(),
-        rotation: converted.rot.as_quat(),
-        throttle: ship.throttle as f32,
-        gear: ship.gear as f32,
-        damage: ship.damage as f32,
-        landed: ship.landed,
-        headlight: ship.headlight,
-        ..ShipBody::default()
-    };
+    let body = body_of(ship, converted);
     let mut track = Track::new(wire_frame);
     track.buffer.push(body.snap(ctx.clock), ctx.clock);
     track.latest = body;
@@ -90,11 +104,7 @@ pub(super) fn extract_swap(
             (s.position, s.velocity, s.rotation, s)
         }
     };
-    let dest = match track.frame {
-        wire::Frame::Surface(body) => Frame::Surface(body),
-        wire::Frame::Around(body) => Frame::Surface(body),
-        wire::Frame::System(star) => ctx.anchor_frame.unwrap_or(Frame::System(star)),
-    };
+    let dest = destination(track.frame, ctx.anchor_frame);
     let raw = Pose {
         pos,
         vel: vel.as_dvec3(),

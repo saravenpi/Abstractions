@@ -68,15 +68,6 @@ pub fn rim_pixels(ppr: f32, share: f32) -> f32 {
     ppr * sine / (1.0 - sine * sine).sqrt()
 }
 
-/// Returns the vertical field of view of the game view now.
-fn fov(cameras: &Query<&Projection, With<GameCamera>>) -> f32 {
-    let fov = cameras.iter().find_map(|projection| match projection {
-        Projection::Perspective(perspective) => Some(perspective.fov),
-        _ => None,
-    });
-    fov.unwrap_or(FOV)
-}
-
 /// Gives every shown star, planet, moon, halo and cloud shell the sphere its size on the screen
 /// needs, once it is built.
 pub(super) fn shape(
@@ -114,7 +105,11 @@ pub(super) fn sharpen(
     mut bodies: Query<(&Transform, &mut Surface, &MeshMaterial3d<BodyMaterial>)>,
     mut materials: ResMut<Assets<BodyMaterial>>,
 ) {
-    let ppr = rows_per_radian(SURFACE_ROWS, fov(&cameras));
+    let view_fov = cameras.iter().find_map(|projection| match projection {
+        Projection::Perspective(perspective) => Some(perspective.fov),
+        _ => None,
+    });
+    let ppr = rows_per_radian(SURFACE_ROWS, view_fov.unwrap_or(FOV));
     for (transform, mut surface, handle) in &mut bodies {
         let (radius, distance) = (
             transform.scale.x,
@@ -127,14 +122,25 @@ pub(super) fn sharpen(
             continue;
         }
         let need = need(ppr, radius, distance.max(LEAVE as f32 * radius));
-        surface.ask(level(need, AHEAD));
-        let keep = level(need, KEEP);
-        let coarser = surface.held.iter().take(keep + 1).any(Option::is_some);
-        if coarser && surface.held.iter().skip(keep + 1).any(Option::is_some) {
-            surface.keep(keep);
-            if let Some(mut material) = materials.get_mut(&handle.0) {
-                material.show(surface.finest());
-            }
+        settle(&mut surface, &mut materials, &handle.0, need);
+    }
+}
+
+/// Asks for the level a body needs soon, and lets go of a finer level it has outgrown when a
+/// coarser one is held. The material then draws from the finest level left.
+fn settle(
+    surface: &mut Surface,
+    materials: &mut Assets<BodyMaterial>,
+    handle: &Handle<BodyMaterial>,
+    need: f32,
+) {
+    surface.ask(level(need, AHEAD));
+    let keep = level(need, KEEP);
+    let coarser = surface.held.iter().take(keep + 1).any(Option::is_some);
+    if coarser && surface.held.iter().skip(keep + 1).any(Option::is_some) {
+        surface.keep(keep);
+        if let Some(mut material) = materials.get_mut(handle) {
+            material.show(surface.finest());
         }
     }
 }

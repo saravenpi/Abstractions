@@ -6,16 +6,35 @@ use abstractions_net::wire::{WARP_ACTIVE, WARP_OFF, WARP_SPOOLING};
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::super::bodies::Bodies;
+use super::super::bodies::{Bodies, star_of};
 use super::super::frame::{Place, Pose};
 use super::super::rate::REST_SPEED;
 use super::super::robot::{body, heading};
+use super::Scene;
 use crate::avatar::{AvatarPose, Mode};
 use crate::companion::{Frame, Pose as CompanionPose};
 use crate::player::Motion;
 use crate::ship::{Ship, WarpState};
-use crate::space::{Anchor, Placed, up};
+use crate::space::{Anchor, Placed, Travel, up};
 use crate::universe::StarId;
+
+/// Returns where this machine stands, or nothing before its world exists.
+pub(super) fn here(scene: &Scene, ship: Option<&Ship>, last: Option<StarId>) -> Option<Here> {
+    let (anchor, location) = (*scene.anchor.as_deref()?, scene.location.as_deref()?);
+    let seated = location.travel == Travel::InShip;
+    let resting = ship.is_none_or(|ship| ship.landed || ship.vel.length() < REST_SPEED);
+    Some(Here {
+        anchor,
+        place: Place::from(anchor.frame),
+        time: scene.clock.seconds,
+        seated,
+        landed: ship.is_some_and(|ship| ship.landed),
+        still: !seated || resting,
+        last: star_of(Place::from(anchor.frame))
+            .or(last)
+            .or(Some(location.body.star)),
+    })
+}
 
 /// Where this machine stands when its records are taken.
 #[derive(Debug, Clone, Copy, PartialEq)]

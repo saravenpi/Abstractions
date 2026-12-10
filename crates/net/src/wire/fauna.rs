@@ -145,6 +145,17 @@ pub fn decode_fauna(bytes: &[u8]) -> Option<FaunaBatch> {
     reader.end(FaunaBatch { origin, poses })
 }
 
+/// Reads a heading from three signed bytes and normalises it, facing forward when it is zero.
+fn take_heading(reader: &mut Reader<'_>) -> Option<Vec3> {
+    let [hx, hy, hz] = reader.take::<3>()?;
+    let raw = Vec3::new(
+        f32::from(hx as i8),
+        f32::from(hy as i8),
+        f32::from(hz as i8),
+    );
+    Some(raw.normalize_or(Vec3::NEG_Z))
+}
+
 /// Reads one encoded creature pose from `reader` and reconstructs its planet position.
 fn take_pose(reader: &mut Reader<'_>, origin: DVec3) -> Option<FaunaPose> {
     let herd = u64::from_le_bytes(reader.take::<8>()?);
@@ -159,13 +170,7 @@ fn take_pose(reader: &mut Reader<'_>, origin: DVec3) -> Option<FaunaPose> {
     let vy = i16::from_le_bytes(reader.take::<2>()?);
     let vz = i16::from_le_bytes(reader.take::<2>()?);
     let vel = Vec3::new(f32::from(vx), f32::from(vy), f32::from(vz)) / VEL_SCALE;
-    let [hx, hy, hz] = reader.take::<3>()?;
-    let heading = Vec3::new(
-        f32::from(hx as i8),
-        f32::from(hy as i8),
-        f32::from(hz as i8),
-    )
-    .normalize_or(Vec3::NEG_Z);
+    let heading = take_heading(reader)?;
     let [flags] = reader.take::<1>()?;
     let stance = flags & 0x07;
     let excite = f32::from(flags >> 3) / 31.0;

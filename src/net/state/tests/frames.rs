@@ -1,12 +1,12 @@
-//! Frame conversion: a point fixed on a turning planet, a ship orbiting a planet a little in
-//! the past, and a ship in deep space, each sent in its wire frame and drawn in another.
+//! Frame conversion: a point fixed on a turning planet, and a ship in deep space, each sent in
+//! its wire frame and drawn in another.
 
 use abstractions_net::jitter::{Buffer, Snap};
 use abstractions_net::wire::{self, Body, ShipBody};
 use bevy::math::{DQuat, DVec3, Quat, Vec3};
 
 use crate::net::state::bodies::Bodies;
-use crate::net::state::frame::{Place, Pose, velocity};
+use crate::net::state::frame::{Place, Pose};
 use crate::universe::{PlanetSpec, Universe};
 use crate::world::Link;
 
@@ -14,7 +14,7 @@ use crate::world::Link;
 const SEED: u64 = 42;
 
 /// Returns the universe of these tests, its home planet and bodies to convert against.
-fn world() -> (Universe, PlanetSpec, Bodies) {
+pub(super) fn world() -> (Universe, PlanetSpec, Bodies) {
     let universe = Universe::new(SEED);
     let mut bodies = Bodies::default();
     bodies.sync(&universe);
@@ -22,7 +22,7 @@ fn world() -> (Universe, PlanetSpec, Bodies) {
 }
 
 /// Returns a pose at `pos` moving at `vel`, not turned.
-fn at(pos: DVec3, vel: DVec3) -> Pose {
+pub(super) fn at(pos: DVec3, vel: DVec3) -> Pose {
     Pose {
         pos,
         vel,
@@ -32,7 +32,7 @@ fn at(pos: DVec3, vel: DVec3) -> Pose {
 
 /// Returns a ship body at `pos` moving at `vel`, packed for `frame` and read back as the wire
 /// carries it.
-fn wired(frame: wire::Frame, pos: DVec3, vel: DVec3) -> ShipBody {
+pub(super) fn wired(frame: wire::Frame, pos: DVec3, vel: DVec3) -> ShipBody {
     let body = ShipBody {
         position: pos,
         velocity: vel.as_vec3(),
@@ -44,7 +44,7 @@ fn wired(frame: wire::Frame, pos: DVec3, vel: DVec3) -> ShipBody {
 }
 
 /// Returns a snapshot sampled at `time` at `pos` moving at `vel`.
-fn snap(time: f64, pos: DVec3, vel: Vec3) -> Snap<()> {
+pub(super) fn snap(time: f64, pos: DVec3, vel: Vec3) -> Snap<()> {
     Snap {
         time,
         position: pos,
@@ -76,43 +76,6 @@ fn a_point_on_a_turning_planet_turns_with_it() {
         assert!(off < 1e-3, "{off} m off at {time} s");
         let same = bodies.convert(ground, home, home, time).unwrap();
         assert_eq!(same.pos, body.position);
-    }
-}
-
-/// Returns where a ship on a circular orbit 1.5 radii from the centre of `spec` is `time`
-/// seconds in, and how fast it goes, relative to the planet in star axes.
-fn orbit(spec: &PlanetSpec, time: f64) -> (DVec3, DVec3) {
-    let radius = 1.5 * spec.radius;
-    let speed = (spec.mu() / radius).sqrt();
-    let (sin, cos) = (speed / radius * time).sin_cos();
-    let along = DVec3::new(-sin, 0.0, cos);
-    (DVec3::new(cos, 0.0, sin) * radius, along * speed)
-}
-
-/// A ship in orbit is sent around its planet and drawn 100 ms in the past, yet within 1 m of
-/// where it was then relative to the planet, which moves kilometres per second.
-#[test]
-fn an_orbiting_ship_keeps_to_its_planet() {
-    let (_, spec, mut bodies) = world();
-    let star = Place::System(spec.id.star);
-    let mut buffer = Buffer::<()>::new(0.05);
-    for step in 0..90 {
-        let time = 5000.0 + f64::from(step) / 30.0;
-        let (rel, vel) = orbit(&spec, time);
-        let truth = at(spec.position(time) + rel, velocity(&spec, time) + vel);
-        let frame = bodies.choose((star, truth.pos), false, time, None).unwrap();
-        assert_eq!(frame, wire::Frame::Around(spec.id));
-        let wire = bodies.convert(truth, star, frame.into(), time).unwrap();
-        let body = wired(frame, wire.pos, wire.vel);
-        buffer.push(snap(time, body.position, body.velocity), time);
-        let Some(view) = buffer.sample(time).filter(|_| step > 10) else {
-            continue;
-        };
-        assert!(time - view.time > 0.099);
-        let seen = at(view.position, DVec3::ZERO);
-        let drawn = bodies.convert(seen, frame.into(), star, time).unwrap();
-        let off = (drawn.pos - spec.position(time)).distance(orbit(&spec, view.time).0);
-        assert!(off < 1.0, "{off} m off the orbit");
     }
 }
 

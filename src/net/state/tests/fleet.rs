@@ -59,6 +59,44 @@ pub(super) fn ship_app(tag: &str) -> (App, Script, abstractions_net::ids::BodyId
     (app, script, home, spot)
 }
 
+/// Builds the event that carries `ship` on `frame` at `pos`, sampled at `time`.
+fn sailing(
+    ship: PlayerId,
+    frame: abstractions_net::wire::Frame,
+    pos: DVec3,
+    time: f64,
+) -> ClientEvent {
+    ClientEvent::Datagram(ship_batch(ship, frame, pos, time))
+}
+
+/// Sends `friend` and `third` flying at `pos` on `frame` over five frames, half a second before
+/// the boarding events.
+fn sail(
+    app: &mut App,
+    script: &Script,
+    (friend, third): (PlayerId, PlayerId),
+    frame: abstractions_net::wire::Frame,
+    pos: DVec3,
+) {
+    for step in 0..5 {
+        let t = 500.0 + f64::from(step) / 30.0;
+        let mut wire = script.lock().unwrap();
+        wire.events.push_back(sailing(friend, frame, pos, t));
+        wire.events.push_back(sailing(third, frame, pos, t));
+        drop(wire);
+        frame_at(app, t);
+    }
+}
+
+/// Builds the event that tells the client that `pilot` sits in the pilot seat of `ship`.
+fn boarded(ship: PlayerId, pilot: PlayerId) -> ClientEvent {
+    ClientEvent::Message(ServerMsg::Ship(ShipEvent::Boarded {
+        ship,
+        pilot,
+        seat: Seat::Pilot,
+    }))
+}
+
 /// Boarding a remote ship grants `BoardGrant::Remote`, seeds our old ship track and survives
 /// owner disconnect, while an observed friend flying another leaving player's ship stays tracked.
 #[test]
@@ -67,30 +105,10 @@ fn boarding_remote_ship_seeds_local_and_survives_owner_leave() {
     let (friend, third) = (PlayerId(7), PlayerId(8));
     let wire_frame = abstractions_net::wire::Frame::Surface(home);
     let pos = (spot + DVec3::X * 25.0).normalize() * (spot.length() + 2.0);
-    for step in 0..5 {
-        let t = 500.0 + f64::from(step) / 30.0;
-        let mut wire = script.lock().unwrap();
-        wire.events.push_back(ClientEvent::Datagram(ship_batch(
-            friend, wire_frame, pos, t,
-        )));
-        wire.events
-            .push_back(ClientEvent::Datagram(ship_batch(third, wire_frame, pos, t)));
-        drop(wire);
-        frame_at(&mut app, t);
-    }
+    sail(&mut app, &script, (friend, third), wire_frame, pos);
     let mut wire = script.lock().unwrap();
-    wire.events
-        .push_back(ClientEvent::Message(ServerMsg::Ship(ShipEvent::Boarded {
-            ship: friend,
-            pilot: YOU,
-            seat: Seat::Pilot,
-        })));
-    wire.events
-        .push_back(ClientEvent::Message(ServerMsg::Ship(ShipEvent::Boarded {
-            ship: third,
-            pilot: friend,
-            seat: Seat::Pilot,
-        })));
+    wire.events.push_back(boarded(friend, YOU));
+    wire.events.push_back(boarded(third, friend));
     drop(wire);
     frame_at(&mut app, 500.2);
     let fleet = app.world().resource::<Fleet>();

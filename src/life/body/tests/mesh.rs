@@ -92,9 +92,14 @@ fn patterns_shade_the_tissue_within_range() {
                 .zip(&plain.faces)
                 .any(|(a, b)| a.colour != b.colour)
         );
-        let mut accent = tissue(Pattern::Plain);
-        accent.colour = [0.1, 0.8, 0.9];
-        let toned = soup_toned(torso, &tissue(Pattern::Stripes), Some(&accent));
-        assert!(toned.faces.iter().any(|f| f.colour[2] > 0.5));
+        accent_tints(torso);
     });
+}
+
+/// An accent tissue toned over stripes puts its blue into the faces of `torso`.
+fn accent_tints(torso: &Part) {
+    let mut accent = tissue(Pattern::Plain);
+    accent.colour = [0.1, 0.8, 0.9];
+    let toned = soup_toned(torso, &tissue(Pattern::Stripes), Some(&accent));
+    assert!(toned.faces.iter().any(|f| f.colour[2] > 0.5));
 }

@@ -15,7 +15,7 @@ use crate::render::vantage::Vantage;
 use crate::world::globe::far::{LEAVE, SIDES};
 
 /// Reference vertical game pixels used to budget far spheres.
-const BODY_ROWS: f32 = 1080.0;
+const BODY_ROWS: f32 = 360.0;
 
 /// Vertical game pixels the baked surface is budgeted for: one texel per pixel at hand-over.
 pub const SURFACE_ROWS: f32 = 780.0;

@@ -28,8 +28,8 @@ pub struct SeaWakes {
     pub rows: [Vec4; SEA_ROWS * WAKES],
 }
 
-/// The wake entries as the foam shader reads them, `FoamWakes` in `field.wesl`: a row of render position, a row of direction,
-/// a row of up and the three rows of the packet.
+/// The wake entries as the foam shader reads them, `FoamWakes` in `field.wesl`: a row of render
+/// position, a row of direction, a row of up and the three rows of the packet.
 #[derive(Clone, Copy, Debug, ShaderType)]
 pub struct FoamWakes {
     /// Number of live entries in x.

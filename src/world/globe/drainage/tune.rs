@@ -16,8 +16,8 @@ pub const STARTS: usize = 8;
 
 pub use crate::universe::SHORES as LATITUDE;
 
-/// Most candidate cells the search for starts measures on the real ground, so that a planet whose grid shores are not shores of
-/// its real ground still ends the search.
+/// Most candidate cells the search for starts measures on the real ground, so that a planet whose
+/// grid shores are not shores of its real ground still ends the search.
 pub const TRIES: usize = 400;
 
 /// Fewest drainage cells between two starts.

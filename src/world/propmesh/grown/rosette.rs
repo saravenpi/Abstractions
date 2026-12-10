@@ -59,9 +59,9 @@ fn blades(k: &Kit) -> [f32; 5] {
     ]
 }
 
-/// Builds a rosette: a ring of blades, a second ring under wax, a swollen heart where it stores water, spines
-/// on the blade tips in drought, side shoots when it clumps, a flower spike when it flowers, and a short leaning trunk under the
-/// rosette of an old one.
+/// Builds a rosette: a ring of blades, a second ring under wax, a swollen heart where it stores
+/// water, spines on the blade tips in drought, side shoots when it clumps, a flower spike when it
+/// flowers, and a short leaning trunk under the rosette of an old one.
 pub fn rosette(k: &mut Kit) {
     let (form, colour, yaw) = (k.dials.form, k.leaves(), k.rand(1) * 3.0);
     let heart = heart(k);

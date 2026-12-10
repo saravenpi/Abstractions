@@ -25,8 +25,9 @@ pub struct Band {
 }
 
 impl Band {
-    /// Returns the band of planet `seed` of `radius` metres: waves [`BAND_STEP`] times shorter each, from the longest the
-    /// planet has room for down to [`BAND_FINEST`], each as high as real ground of that length is rough.
+    /// Returns the band of planet `seed` of `radius` metres: waves [`BAND_STEP`] times shorter each,
+    /// from the longest the planet has room for down to [`BAND_FINEST`], each as high as real ground
+    /// of that length is rough.
     pub fn new(seed: u64, radius: f64) -> Self {
         let longest = BAND_LONGEST.0.min(BAND_LONGEST.1 * radius);
         let wave = |k: usize| {

@@ -12,12 +12,10 @@ use bevy::prelude::*;
 pub(super) mod shape;
 
 use super::Field;
-use super::cull::shown;
+use super::cull::{fade, shown};
 use super::form::{FORMS, Form};
 use super::material::{RockMaterial, SHADES, look, shade};
-use super::tune::{
-    COARSE_LEVEL, DOT_ANGLE, FAINTEST, LOD_ANGLE, MAGNITUDE_SIZE, MOST_ROCKS, ROCK_LEVEL,
-};
+use super::tune::{COARSE_LEVEL, DOT_ANGLE, LOD_ANGLE, MAGNITUDE_SIZE, MOST_ROCKS, ROCK_LEVEL};
 use crate::render::celestial::smoothstep;
 use crate::render::moons::phase;
 use crate::render::vantage::Scene;
@@ -109,18 +107,15 @@ pub(super) fn is_far(diameter: f64, distance: f64) -> bool {
 }
 
 /// Returns the angular radius in radians a rock at `at` is drawn with at least, seen from `eye`:
-/// a dot when its apparent magnitude is within [`FAINTEST`], scaled by how much of its lit side
-/// it shows, and nothing otherwise.
+/// a dot when its apparent magnitude is within [`super::tune::FAINTEST`], scaled by how much of
+/// its lit side it shows and faded out over the last [`super::tune::FADE_BAND`] magnitudes, and
+/// nothing past the limit.
 fn dot(rock: &Asteroid, at: DVec3, eye: DVec3) -> f64 {
     let albedo = rock.kind.albedo();
     let absolute = 5.0 * (MAGNITUDE_SIZE / (rock.diameter * albedo.sqrt())).log10();
     let seen = absolute + 5.0 * (at.length() / AU * at.distance(eye) / AU).log10();
     let lit = smoothstep(0.1, 0.5, phase(at, eye));
-    if seen <= FAINTEST {
-        DOT_ANGLE * f64::from(lit)
-    } else {
-        0.0
-    }
+    DOT_ANGLE * f64::from(lit) * fade(seen)
 }
 
 /// Static deterministic spin, orientation and triaxial shape cached per visible asteroid.
@@ -163,12 +158,16 @@ fn pose(rock: &Asteroid, spin: &RockSpin, scene: &Scene) -> Option<Transform> {
     let observer = &scene.vantage.observer;
     let at = rock.orbit.position(scene.clock.seconds);
     let away = at.distance(observer.eye);
-    let seen = dot(rock, at, observer.eye);
-    if !shown(0.5 * rock.diameter / away, seen > 0.0) {
+    let dotted = dot(rock, at, observer.eye);
+    let spans = 0.5 * rock.diameter / away >= DOT_ANGLE;
+    if !shown(0.5 * rock.diameter / away, dotted > 0.0) {
         return None;
     }
     let turn = DQuat::from_axis_angle(spin.axis, (scene.clock.seconds / spin.period).fract() * TAU);
-    let size = (0.5 * rock.diameter).max(seen * away);
+    let size = match spans {
+        true => (0.5 * rock.diameter).max(dotted * away),
+        false => dotted * away,
+    };
     let offset = (observer.to_render * (at - observer.eye)).as_vec3();
     Some(
         Transform::from_translation(scene.vantage.camera + offset)

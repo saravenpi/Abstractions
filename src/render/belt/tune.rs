@@ -20,6 +20,10 @@ pub const MOST_ROCKS: usize = 64;
 /// eye's limit.
 pub const FAINTEST: f64 = 6.5;
 
+/// Magnitudes below [`FAINTEST`] over which a dot fades in, so a rock at the limit of sight does
+/// not blink on and off. Unit: apparent magnitudes.
+pub const FADE_BAND: f64 = 0.5;
+
 /// Diameter in metres of a body of absolute magnitude 0 and albedo 1: `D = 1329 km / sqrt(p) *
 /// 10^(-H / 5)` (Fowler and Chillemi 1992).
 pub const MAGNITUDE_SIZE: f64 = 1.329e6;

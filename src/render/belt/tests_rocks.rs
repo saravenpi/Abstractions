@@ -2,10 +2,10 @@
 //! rock, the colour of each kind stays within its albedo, each rock has one of the shades, and a
 //! faint speck too small to see is not drawn.
 
-use super::cull::shown;
+use super::cull::{fade, shown};
 use super::material::{SHADES, shade, tint};
 use super::rocks::is_far;
-use super::tune::{DOT_ANGLE, LOD_ANGLE};
+use super::tune::{DOT_ANGLE, FADE_BAND, FAINTEST, LOD_ANGLE};
 use crate::universe::AsteroidKind;
 
 #[test]
@@ -14,6 +14,15 @@ fn shades_are_in_range_and_vary() {
     assert!(picks.iter().all(|&s| s < SHADES.len()));
     assert_eq!(shade(42), shade(42));
     assert!((0..SHADES.len()).all(|s| picks.contains(&s)));
+}
+
+#[test]
+fn a_dot_fades_in_over_the_last_magnitudes_before_the_limit() {
+    assert_eq!(fade(FAINTEST), 0.0);
+    assert_eq!(fade(FAINTEST + 3.0), 0.0);
+    assert_eq!(fade(FAINTEST - FADE_BAND), 1.0);
+    assert_eq!(fade(FAINTEST - 3.0), 1.0);
+    assert!((fade(FAINTEST - 0.5 * FADE_BAND) - 0.5).abs() < 1.0e-9);
 }
 
 #[test]

@@ -19,13 +19,19 @@ pub const HALO_GAIN: f32 = 4.0;
 /// Most the halo of a star reaches, in cores, however bright the star. Unit: cores.
 pub const HALO_MOST: f32 = 8.0;
 
-/// Gain of a star whose light is the light of the Sun at one light-year, times that light. A star
-/// of the sky shows at its light times this, between [`GAIN_FLOOR`] and [`GAIN_CEIL`]. Unit: linear
-/// light per unit of light.
-pub const STAR_UNIT: f32 = 2.0;
+/// Light, as the base 10 logarithm, at which a star reaches [`GAIN_FLOOR`]. Below it the gain stays
+/// at the floor, so the faintest stars of the sky still show. A red dwarf of a hundredth of the Sun
+/// seen from 10 light-years sits here. Unit: decades of linear light (log10 of light).
+pub const STAR_FAINT: f32 = -4.0;
 
-/// Least gain of a star, so that the faintest stars of the sky still show. Below it the gain stays
-/// here and no longer follows the light. Unit: linear light.
+/// Decades of light a star climbs from [`GAIN_FLOOR`] to [`GAIN_CEIL`]. The gain rises by the same
+/// step for each step of light across this span. The Sun seen from 5.6 light-years is at the
+/// ceiling, from 10 light-years at 2.9 and from 50 light-years at 1.2. A red dwarf of 0.07 Suns
+/// seen from 10 light-years is at 1.5. Unit: decades of linear light (log10 of light).
+pub const STAR_SPAN: f32 = 2.5;
+
+/// Least gain of a star, so that the faintest stars of the sky still show. The gain of a star
+/// reaches this at [`STAR_FAINT`] and stays here below it. Unit: linear light.
 pub const GAIN_FLOOR: f32 = 0.5;
 
 /// Most gain of a star, so that the sky does not blow out. Above 1.8, the threshold of the bloom,

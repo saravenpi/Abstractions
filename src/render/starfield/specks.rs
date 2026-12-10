@@ -6,7 +6,9 @@ use bevy::math::DVec3;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::tune::{CORE_RADIUS, GAIN_CEIL, GAIN_FLOOR, HALO_GAIN, HALO_MOST, STAR_UNIT};
+use super::tune::{
+    CORE_RADIUS, GAIN_CEIL, GAIN_FLOOR, HALO_GAIN, HALO_MOST, STAR_FAINT, STAR_SPAN,
+};
 use crate::render::sky::linear;
 use crate::render::smoothstep;
 use crate::universe::{LY, StarSpec, system_reach};
@@ -54,17 +56,17 @@ pub fn own_light(star: &StarSpec, from: DVec3) -> (f64, f32) {
 }
 
 /// Returns the angular radius in radians of the halo of a star and the gain it is drawn with when
-/// the light `flux` arrives from it, the base 10 logarithm of its light. The gain follows the
-/// true law, ten to the flux, between [`GAIN_FLOOR`] and [`GAIN_CEIL`]. The halo grows as the
-/// root of the light, the reach of a scatter that falls as the inverse square. `starfield.wesl`
-/// repeats this rule, so a star keeps the right size while the camera closes on it.
+/// the light `flux` arrives from it, the base 10 logarithm of its light. The gain is linear in
+/// `flux`: it rises by the same step for each decade of light, from [`GAIN_FLOOR`] at
+/// [`STAR_FAINT`] to [`GAIN_CEIL`] at [`STAR_SPAN`] decades above it, and it holds outside that
+/// span. The halo grows as the root of the light, the reach of a scatter that falls as the inverse
+/// square. `starfield.wesl` repeats this rule, so a star keeps the right size while the camera
+/// closes on it.
 pub fn shine(flux: f32) -> (f32, f32) {
     let light = 10f32.powf(flux);
     let spread = (1.0 + HALO_GAIN * light.sqrt()).min(HALO_MOST);
-    (
-        CORE_RADIUS * spread,
-        (STAR_UNIT * light).clamp(GAIN_FLOOR, GAIN_CEIL),
-    )
+    let gain = GAIN_FLOOR + (GAIN_CEIL - GAIN_FLOOR) * (flux - STAR_FAINT) / STAR_SPAN;
+    (CORE_RADIUS * spread, gain.clamp(GAIN_FLOOR, GAIN_CEIL))
 }
 
 /// Returns the speck of a star seen from `from`, both in metres from the galaxy centre.

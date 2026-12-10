@@ -1,5 +1,5 @@
 //! Tests of how the stars look: the air makes them flicker on the ground and not in space, the
-//! flicker follows the air mass the star is seen through, and a star throws diffraction spikes.
+//! flicker follows the air mass the star is seen through, and a star draws a clean halo.
 
 use super::shine;
 use super::tune::CORE_RADIUS;
@@ -31,28 +31,14 @@ fn the_shader_twinkles_by_air_mass() {
     assert!(shader.contains("sized.y * sky * share * flick"));
 }
 
-/// Every star is drawn with four diffraction spikes over its core, two along each axis of its
-/// disc, falling off with the distance from the centre.
+/// A star draws a clean halo: its core, the scatter around it and the wing of its light. It throws
+/// no diffraction spikes, which at this size would read as a small cross.
 #[test]
-fn a_star_throws_diffraction_spikes() {
+fn a_star_draws_a_clean_halo_without_spikes() {
     let shader = include_str!("../starfield.wesl");
-    assert!(shader.contains("let glint = SPIKE_GAIN * spike(in.spot / in.knee);"));
-    assert!(
-        shader.contains("let row = exp(-abs(spot.x) * SPIKE_REACH - abs(spot.y) * SPIKE_SHARP);")
-    );
-    assert!(
-        shader
-            .contains("let column = exp(-abs(spot.y) * SPIKE_REACH - abs(spot.x) * SPIKE_SHARP);")
-    );
-}
-
-/// Between the floor and the ceiling the gain of a star follows the true law: a star with half a
-/// decade more light has ten to the half times the gain.
-#[test]
-fn the_gain_follows_the_true_law_between_floor_and_ceiling() {
-    let (_, low) = shine(-0.5);
-    let (_, high) = shine(0.0);
-    assert!((high / low - 10f32.sqrt()).abs() < 1e-3, "{low} and {high}");
+    assert!(!shader.contains("spike"));
+    assert!(!shader.contains("SPIKE"));
+    assert!(shader.contains("return vec4<f32>(tone * (mix(heart, wide, HALO) + wing), 0.0);"));
 }
 
 /// A star with no light draws only its core, and the halo of a brighter star reaches as the root
@@ -73,5 +59,9 @@ fn the_shader_repeats_the_halo_and_the_gain() {
     let shader = include_str!("../starfield.wesl");
     assert!(shader.contains("let lin = pow(10.0, flux);"));
     assert!(shader.contains("let spread = clamp(1.0 + HALO_GAIN * sqrt(lin), 1.0, HALO_MOST);"));
-    assert!(shader.contains("clamp(STAR_UNIT * lin, GAIN_FLOOR, GAIN_CEIL)"));
+    assert!(shader.contains(concat!(
+        "let gain = clamp(GAIN_FLOOR + (GAIN_CEIL - GAIN_FLOOR) * (flux - STAR_FAINT) / STAR_SPAN, ",
+        "GAIN_FLOOR, GAIN_CEIL);"
+    )));
+    assert!(shader.contains("return vec2<f32>(CORE_RADIUS * spread, gain);"));
 }

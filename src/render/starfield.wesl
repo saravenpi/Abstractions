@@ -68,13 +68,11 @@ const WHITEN: f32 = 0.85;
 const TWINKLE_RATE: vec2<f32> = vec2<f32>(1.3, 2.9);
 const TWINKLE_LOW: f32 = 0.2;
 const TWINKLE_MOST: f32 = 0.9;
-const SPIKE_REACH: f32 = 6.0;
-const SPIKE_SHARP: f32 = 40.0;
-const SPIKE_GAIN: f32 = 0.35;
 const CORE_RADIUS: f32 = 0.0035;
 const HALO_GAIN: f32 = 4.0;
 const HALO_MOST: f32 = 8.0;
-const STAR_UNIT: f32 = 2.0;
+const STAR_FAINT: f32 = -4.0;
+const STAR_SPAN: f32 = 2.5;
 const GAIN_FLOOR: f32 = 0.5;
 const GAIN_CEIL: f32 = 3.5;
 const WING: f32 = 0.12;
@@ -97,7 +95,8 @@ fn lit_by_night(flux: f32, dir: vec3<f32>) -> f32 {
 fn shine(flux: f32) -> vec2<f32> {
     let lin = pow(10.0, flux);
     let spread = clamp(1.0 + HALO_GAIN * sqrt(lin), 1.0, HALO_MOST);
-    return vec2<f32>(CORE_RADIUS * spread, clamp(STAR_UNIT * lin, GAIN_FLOOR, GAIN_CEIL));
+    let gain = clamp(GAIN_FLOOR + (GAIN_CEIL - GAIN_FLOOR) * (flux - STAR_FAINT) / STAR_SPAN, GAIN_FLOOR, GAIN_CEIL);
+    return vec2<f32>(CORE_RADIUS * spread, gain);
 }
 
 fn tint(factor: f32) -> vec3<f32> {
@@ -135,12 +134,6 @@ fn twinkle(dir: vec3<f32>, seed: f32) -> f32 {
     let wave = sin(TAU * (TWINKLE_RATE.x * stars.twinkle.x + seed))
         + sin(TAU * (TWINKLE_RATE.y * stars.twinkle.x + 0.61 * seed));
     return 1.0 + 0.5 * amp * wave;
-}
-
-fn spike(spot: vec2<f32>) -> f32 {
-    let row = exp(-abs(spot.x) * SPIKE_REACH - abs(spot.y) * SPIKE_SHARP);
-    let column = exp(-abs(spot.y) * SPIKE_REACH - abs(spot.x) * SPIKE_SHARP);
-    return row + column;
 }
 
 fn window(t: f32) -> f32 {
@@ -247,7 +240,6 @@ fn fragment(in: StarVertex) -> @location(0) vec4<f32> {
     let wide = pow(core, in.color.a);
     let heart = pow(core, in.color.a * HEART);
     let tone = mix(in.color.rgb, vec3<f32>(dot(in.color.rgb, LUMA)), WHITEN * heart);
-    let glint = SPIKE_GAIN * spike(in.spot / in.knee);
     let wing = WING * pow(1.0 + dot(q, q), -1.5);
-    return vec4<f32>(tone * (mix(heart, wide, HALO) + glint + wing), 0.0);
+    return vec4<f32>(tone * (mix(heart, wide, HALO) + wing), 0.0);
 }

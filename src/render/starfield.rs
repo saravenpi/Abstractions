@@ -13,6 +13,8 @@ mod tests;
 #[cfg(test)]
 mod tests_depth;
 #[cfg(test)]
+mod tests_gain;
+#[cfg(test)]
 mod tests_look;
 #[cfg(test)]
 mod tests_sight;

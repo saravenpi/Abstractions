@@ -1,6 +1,6 @@
 //! Tests of where a marker on its target lands: on the point the game camera really projects
-//! its target to, within a pixel, for several camera poses, fields of view and windows, a Retina
-//! one and ones the game image is cropped on, and without trailing the view as it turns.
+//! its target to, within a pixel, for several camera poses, fields of view and windows, including
+//! Retina and fractional-scale displays, and without trailing the view as it turns.
 
 use bevy::camera::CameraProjection;
 use bevy::prelude::*;
@@ -9,7 +9,6 @@ use bevy::window::WindowResolution;
 use super::pick::State;
 use super::place::{Frustum, place};
 use crate::menus::MarkerKind;
-use crate::render::Fit;
 use crate::settings::InterfaceSize;
 use crate::ui::ui_scale;
 
@@ -34,14 +33,13 @@ fn window((width, height, factor): (u32, u32, f32)) -> Window {
     }
 }
 
-/// Returns where Bevy's own projection of a camera with `projection`, rendering the game image
-/// that `window` shows at the whole scale and crop of its [`Fit`], puts the camera frame point
-/// `point`, in interface pixels under the interface scale `ui`.
+/// Returns where Bevy's own projection of a camera with `projection`, rendering the native-size
+/// game image across `window`, puts the camera frame point `point`, in interface pixels under the
+/// interface scale `ui`.
 fn projected(projection: &PerspectiveProjection, window: &Window, ui: f32, point: Vec3) -> Vec2 {
     let clip = projection.get_clip_from_view() * point.extend(1.0);
     let ndc = clip.truncate().truncate() / clip.w;
-    let cover = Fit::of(window.physical_size()).cover();
-    let physical = cover.min + Vec2::new(ndc.x + 1.0, 1.0 - ndc.y) * 0.5 * cover.size();
+    let physical = Vec2::new(ndc.x + 1.0, 1.0 - ndc.y) * 0.5 * window.physical_size().as_vec2();
     physical / (window.scale_factor() * ui)
 }
 
@@ -64,8 +62,8 @@ impl Rig {
             Vec2::new(window.width(), window.height()),
             InterfaceSize::Normal,
         );
-        let fit = Fit::of(window.physical_size());
-        let aspect_ratio = fit.size.x as f32 / fit.size.y as f32;
+        let size = window.physical_size();
+        let aspect_ratio = size.x as f32 / size.y as f32;
         let projection = PerspectiveProjection {
             fov,
             aspect_ratio,
@@ -156,4 +154,17 @@ fn an_icon_on_its_target_never_trails_the_view() {
     };
     let glided = state.settle(0, who, edge, 0.1);
     assert!(glided.distance(edge.pos) > 1.0, "{glided}");
+}
+
+/// The frustum built from a window fills the full native logical viewport without cropping.
+#[test]
+fn frustum_of_covers_native_window() {
+    for size in WINDOWS {
+        let win = window(size);
+        let ui = ui_scale(Vec2::new(win.width(), win.height()), InterfaceSize::Normal);
+        let frustum = Frustum::of(None, 1.0, &win, ui);
+        let expected = win.physical_size().as_vec2() / (win.scale_factor() * ui);
+        assert_eq!(frustum.image.min, Vec2::ZERO);
+        assert!((frustum.image.max - expected).length() < 1e-4, "{size:?}");
+    }
 }

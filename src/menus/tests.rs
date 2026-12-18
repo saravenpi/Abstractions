@@ -44,7 +44,7 @@ use bevy::ui_widgets::Activate;
 use bevy_persistent::StorageFormat;
 
 use crate::audio::AudioCue;
-use crate::render::LowRes;
+use crate::render::SceneTarget;
 use crate::saves::{SaveDir, SavedFlash};
 use crate::settings::{Persistent, Settings};
 use crate::ship::ShipTelemetry;
@@ -75,7 +75,7 @@ fn stubs(app: &mut App, dir: &std::path::Path) {
     app.insert_resource(TimeUpdateStrategy::ManualDuration(frame))
         .insert_resource(stored(dir))
         .insert_resource(SaveDir(dir.join("worlds")))
-        .insert_resource(LowRes(Handle::default()))
+        .insert_resource(SceneTarget(Handle::default()))
         .init_resource::<SavedFlash>()
         .init_resource::<ShipTelemetry>()
         .init_resource::<Time<Physics>>()

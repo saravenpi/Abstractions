@@ -1,10 +1,10 @@
 //! The backdrop of menus shown over the game: the game image, blurred and darkened.
 //!
-//! Bevy UI has no backdrop blur. The game is already drawn into a small image
-//! ([`LowRes`]) that fills the window, so blurring it costs a few dozen samples of a small texture
-//! in one material shared by every menu. Nothing is drawn while no menu is open, and no pass
-//! is added over the full-resolution frame. Where the material is not available (no world on
-//! screen, no renderer) the root keeps a plain dark veil of the same darkness.
+//! Bevy UI has no backdrop blur. The game is drawn into a scene target image ([`SceneTarget`])
+//! that fills the window, so blurring it runs a few dozen samples in one material shared by every
+//! menu. Nothing is drawn while no menu is open, and no pass is added over the frame when the
+//! menus are closed. Where the material is not available (no world on screen, no renderer) the root
+//! keeps a plain dark veil of the same darkness.
 
 use bevy::asset::embedded_asset;
 use bevy::prelude::*;
@@ -12,7 +12,7 @@ use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
 
 use super::theme;
-use crate::render::{GameCamera, LowRes};
+use crate::render::{GameCamera, SceneTarget};
 
 /// Blur radius as a fraction of the screen height: wide enough that no shape of the game
 /// survives, so a menu sits on frosted glass and not on a darkened picture.
@@ -28,7 +28,7 @@ pub struct BlurMaterial {
     /// Share of the light removed in x, blur radius as a fraction of the screen height in y.
     #[uniform(0)]
     pub params: Vec4,
-    /// The low-resolution image of the game.
+    /// The scene image of the game.
     #[texture(1)]
     #[sampler(2)]
     pub world: Handle<Image>,
@@ -71,16 +71,16 @@ pub fn warm_up() -> impl Bundle {
     )
 }
 
-/// Builds the shared material from the low-resolution image of the game.
+/// Builds the shared material from the scene target image of the game.
 pub(super) fn build(
-    low: Option<Res<LowRes>>,
+    scene: Option<Res<SceneTarget>>,
     materials: Option<ResMut<Assets<BlurMaterial>>>,
     mut backdrop: ResMut<Backdrop>,
 ) {
-    if let (Some(low), Some(mut materials)) = (low, materials) {
+    if let (Some(scene), Some(mut materials)) = (scene, materials) {
         backdrop.0 = Some(materials.add(BlurMaterial {
             params: Vec4::new(theme::TINT, RADIUS, 0.0, 0.0),
-            world: low.0.clone(),
+            world: scene.0.clone(),
         }));
     }
 }
@@ -110,19 +110,19 @@ fn attach(
 /// backdrop and the frames.
 fn rebind(
     mut events: MessageReader<AssetEvent<Image>>,
-    low: Option<Res<LowRes>>,
+    scene: Option<Res<SceneTarget>>,
     materials: Option<ResMut<Assets<BlurMaterial>>>,
 ) {
-    let (Some(low), Some(mut materials)) = (low, materials) else {
+    let (Some(scene), Some(mut materials)) = (scene, materials) else {
         return;
     };
-    if !events.read().any(|event| event.is_modified(&low.0)) {
+    if !events.read().any(|event| event.is_modified(&scene.0)) {
         return;
     }
     let blurs: Vec<AssetId<BlurMaterial>> = materials.ids().collect();
     for blur in blurs {
         if let Some(mut material) = materials.get_mut(blur) {
-            material.world = low.0.clone();
+            material.world = scene.0.clone();
         }
     }
 }

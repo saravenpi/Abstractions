@@ -19,7 +19,7 @@ use crate::audio::AudioCue;
 use crate::computer::Atlas;
 use crate::menus::Menu;
 use crate::menus::hud::minimap::scope::Scope;
-use crate::render::{GameCamera, LowRes};
+use crate::render::{GameCamera, SceneTarget};
 use crate::saves::{SaveDir, SavedFlash};
 use crate::screens::Screen;
 use crate::settings::{Persistent, Settings};
@@ -64,7 +64,7 @@ fn stubs(app: &mut App, tag: &str) {
     )))
     .insert_resource(stored)
     .insert_resource(SaveDir(dir.join("worlds")))
-    .insert_resource(LowRes(Handle::default()))
+    .insert_resource(SceneTarget(Handle::default()))
     .init_resource::<SavedFlash>()
     .init_resource::<ShipTelemetry>()
     .init_resource::<Time<Physics>>()

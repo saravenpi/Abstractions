@@ -2,12 +2,10 @@
 //! camera frame to a pixel, and an arrow when the target is out of view.
 //!
 //! The pixel comes through the camera as it really is this frame: its field of view, which the
-//! view widens with speed and in third person, and the picture it renders, which covers the
-//! window at a whole scale, centred, a little of it cut off on each side.
+//! view widens with speed and in third person, and the native-resolution picture it renders across
+//! the whole window.
 
 use bevy::prelude::*;
-
-use crate::render::Fit;
 
 /// Most markers shown over the world at once.
 pub const MAX: usize = 6;
@@ -27,26 +25,15 @@ pub struct Placed {
 pub struct Frustum {
     /// The vertical field of view in radians.
     pub fov: f32,
-    /// The rectangle in interface pixels the whole picture of the camera covers. It may reach a
-    /// little past the window, which crops the part of a game pixel that does not fit.
+    /// The rectangle in interface pixels the whole picture of the camera covers.
     pub image: Rect,
 }
 
 impl Frustum {
     /// Returns the frustum of a camera seeing `fov` radians up and down whose picture fills a
     /// screen of exactly `screen` interface pixels.
-    #[cfg(test)]
     pub fn whole(fov: f32, screen: Vec2) -> Self {
         let image = Rect::from_corners(Vec2::ZERO, screen);
-        Self { fov, image }
-    }
-
-    /// Returns the frustum of a camera seeing `fov` radians up and down whose picture covers a
-    /// window of `physical` pixels as its [`Fit`] lays it, `per` physical pixels to an interface pixel.
-    pub fn fitted(fov: f32, physical: UVec2, per: f32) -> Self {
-        let per = per.max(1e-3);
-        let cover = Fit::of(physical).cover();
-        let image = Rect::from_corners(cover.min / per, cover.max / per);
         Self { fov, image }
     }
 
@@ -57,8 +44,8 @@ impl Frustum {
             Some(Projection::Perspective(perspective)) => perspective.fov,
             _ => fov,
         };
-        let per = window.scale_factor() * ui;
-        Self::fitted(fov, window.physical_size(), per)
+        let screen = Vec2::new(window.width(), window.height()) / ui.max(1e-3);
+        Self::whole(fov, screen)
     }
 }
 

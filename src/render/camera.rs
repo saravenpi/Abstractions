@@ -16,10 +16,9 @@ use bevy::render::view::{Msaa, Tonemapping};
 
 use super::GameCamera;
 use super::fog::{FogKey, fog_for};
-use super::lowres::LowRes;
 use super::murk::Murk;
 use super::palette::Palette;
-use super::pixelate::Pixelate;
+use super::scene_target::SceneTarget;
 use crate::settings::{AntiAliasing, Graphics, Persistent, Settings, ShadowDetail};
 
 /// Strength of the bloom glow.
@@ -88,12 +87,7 @@ fn configure_aa(entity: &mut EntityCommands, graphics: &Graphics) {
 /// left alone: [`give_passes`] sets them once, when the camera is born.
 pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Graphics) {
     let mut entity = commands.entity(camera);
-    entity.insert((
-        Pixelate::default(),
-        Tonemapping::TonyMcMapface,
-        Msaa::Off,
-        Hdr,
-    ));
+    entity.insert((Tonemapping::TonyMcMapface, Msaa::Off, Hdr));
     match graphics.bloom {
         true => entity.insert(Bloom {
             intensity: BLOOM_INTENSITY,
@@ -161,15 +155,15 @@ pub(super) fn give_passes(commands: &mut Commands, camera: Entity, graphics: &Gr
 struct Look<'w> {
     settings: Res<'w, Persistent<Settings>>,
     palette: Res<'w, Palette>,
-    target: Option<Res<'w, LowRes>>,
+    target: Option<Res<'w, SceneTarget>>,
 }
 
 /// Gives the first-person camera its post-process, passes, fog, field of view and effects. Without the
-/// low-resolution game view, as in a run without a window, the camera keeps its own target.
+/// scene target, as in a run without a window, the camera keeps its own target.
 ///
 /// The camera is the [`ShadowLodOrigin`]: Bevy picks the level of detail a mesh casts its shadow
 /// with from that origin, and without one it takes the camera that draws to the window, the one
-/// that shows the low-resolution picture, far from the world. The robot, the companion and the
+/// that shows the scene picture, far from the world. The robot, the companion and the
 /// ship then cast with no level at all: the camera kept their near mesh on the CPU and the GPU
 /// culled it for being far from that other camera, so they had no shadow.
 fn setup_camera(

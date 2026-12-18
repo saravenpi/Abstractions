@@ -6,12 +6,13 @@ use std::f32::consts::FRAC_PI_3;
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 
 use super::cover::CoverMaterial;
 use super::rim::RimMaterial;
 use super::{Dressed, Hull, Layer, MOST_HULLS, Outlined, Paint, Silhouette, grown, width};
 use crate::render::tune::REFERENCE_ROWS;
-use crate::render::{GameCamera, LowRes, Warm};
+use crate::render::{GameCamera, SceneTarget, Warm};
 use crate::settings::{Persistent, Settings};
 
 /// The drawn mesh, the mesh named for the halo and the box of every entity that is no hull.
@@ -37,20 +38,37 @@ pub(super) struct Sources<'w, 's> {
     meshes: Res<'w, Assets<Mesh>>,
 }
 
-/// The rows of the low-resolution target the game is drawn on.
+/// The logical rows of the scene target the game is drawn on.
 #[derive(SystemParam)]
-pub(super) struct Rows<'w> {
+pub(super) struct Rows<'w, 's> {
     /// The target.
-    low: Option<Res<'w, LowRes>>,
+    target: Option<Res<'w, SceneTarget>>,
     /// The images, the target among them.
     images: Res<'w, Assets<Image>>,
+    /// The primary window, whose scale factor turns physical rows into logical rows.
+    windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
 }
 
-impl Rows<'_> {
-    /// Returns the rows of the target, or the reference rows before it exists.
+impl Rows<'_, '_> {
+    /// Returns the logical rows of the target, or the window height or reference rows before it exists.
     fn get(&self) -> f32 {
-        let image = self.low.as_deref().and_then(|low| self.images.get(&low.0));
-        image.map_or(REFERENCE_ROWS as f32, |image| image.height() as f32)
+        let scale = self
+            .windows
+            .iter()
+            .next()
+            .map_or(1.0, Window::scale_factor)
+            .max(1e-3);
+        if let Some(image) = self
+            .target
+            .as_deref()
+            .and_then(|target| self.images.get(&target.0))
+        {
+            return image.height() as f32 / scale;
+        }
+        self.windows
+            .iter()
+            .next()
+            .map_or(REFERENCE_ROWS as f32, Window::height)
     }
 }
 

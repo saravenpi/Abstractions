@@ -1,4 +1,4 @@
-//! Low-resolution game view, color banding, day cycle, sky, lighting, fog and camera effects.
+//! Native-resolution game view, color banding, day cycle, sky, lighting, fog and camera effects.
 //!
 //! The sky is a real place: the sun stands where the star is, the air thins with height, and the
 //! clouds, the stars and the other bodies of the system are drawn around the camera.
@@ -41,6 +41,7 @@ mod pixelate;
 mod prepass;
 pub mod ranges;
 mod scatter;
+mod scene_target;
 mod season;
 mod seasons;
 #[cfg(test)]
@@ -103,6 +104,8 @@ mod tests_prepass;
 #[cfg(test)]
 mod tests_rings;
 #[cfg(test)]
+mod tests_scene_target;
+#[cfg(test)]
 mod tests_season;
 #[cfg(test)]
 mod tests_seasons;
@@ -145,6 +148,7 @@ pub use outline::{Outlined, Silhouette};
 pub use palette::Palette;
 pub use pixelate::Pixelate;
 pub use prepass::own_shading;
+pub use scene_target::SceneTarget;
 pub use seasons::{SeasonLight, SeasonLit, SeasonUniform};
 pub use shelter::Shelter;
 pub use starfield::Starfield;
@@ -237,6 +241,7 @@ pub(super) fn plugin(app: &mut App) {
             outline::plugin,
             murk::pass,
             lowres::plugin,
+            scene_target::plugin,
             ranges::plugin,
             sky,
         ));

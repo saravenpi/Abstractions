@@ -53,7 +53,7 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::render::view::{DebandDither, Msaa, Tonemapping};
 use bevy::transform::TransformSystems;
 
-use crate::render::{GameCamera, LowRes, REFLECTED, reflected, seen_only, window_changed};
+use crate::render::{GameCamera, REFLECTED, SceneTarget, reflected, seen_only, window_changed};
 use crate::screens::Screen;
 use crate::space::Anchor;
 use crate::world::Terrain;
@@ -127,8 +127,8 @@ pub fn spawn(commands: &mut Commands, images: &mut Assets<Image>) -> Handle<Imag
 }
 
 /// Resizes the mirror image to the game view, so the two line up pixel for pixel.
-fn fit(low: Res<LowRes>, mirrors: Query<&MirrorCamera>, mut images: ResMut<Assets<Image>>) {
-    let Some(want) = images.get(&low.0).map(Image::size) else {
+fn fit(scene: Res<SceneTarget>, mirrors: Query<&MirrorCamera>, mut images: ResMut<Assets<Image>>) {
+    let Some(want) = images.get(&scene.0).map(Image::size) else {
         return;
     };
     let size = Extent3d {
@@ -174,7 +174,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             PostUpdate,
             (
-                fit.run_if(resource_exists::<LowRes>.and_then(resized)),
+                fit.run_if(resource_exists::<SceneTarget>.and_then(resized)),
                 aim::aim.run_if(any_with_component::<MirrorCamera>),
             )
                 .chain()

@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::Extent3d;
 
 use super::BlurMaterial;
-use crate::render::LowRes;
+use crate::render::SceneTarget;
 
 /// How many times the blur material was built again.
 #[derive(Resource, Default)]
@@ -27,7 +27,7 @@ fn app() -> App {
     app.add_plugins((MinimalPlugins, AssetPlugin::default()))
         .init_asset::<Image>()
         .init_asset::<BlurMaterial>()
-        .init_resource::<LowRes>()
+        .init_resource::<SceneTarget>()
         .init_resource::<Rebuilt>()
         .add_plugins(super::plugin)
         .add_systems(Last, count);
@@ -43,14 +43,14 @@ fn app() -> App {
 fn the_blur_follows_a_resized_game_image() {
     let mut app = app();
     assert_eq!(app.world().resource::<Rebuilt>().0, 0);
-    let low = app.world().resource::<LowRes>().0.clone();
+    let scene = app.world().resource::<SceneTarget>().0.clone();
     let mut images = app.world_mut().resource_mut::<Assets<Image>>();
     let size = Extent3d {
         width: 640,
         height: 360,
         depth_or_array_layers: 1,
     };
-    images.get_mut(&low).expect("the game image").resize(size);
+    images.get_mut(&scene).expect("the game image").resize(size);
     for _ in 0..4 {
         app.update();
     }

@@ -31,8 +31,8 @@ fn swap_part(
     else {
         return;
     };
-    if let Some(mat) = materials.get_mut(&handle) {
-        shift_red_to_orange(mat);
+    if let Some(mut mat) = materials.get_mut(&handle) {
+        shift_red_to_orange(&mut mat);
         if let Some(tex) = &mat.base_color_texture
             && !pending.contains(tex)
         {

@@ -84,7 +84,7 @@ fn shift_images(
     images: &mut Assets<Image>,
 ) {
     pending.retain(|handle| {
-        if let Some(image) = images.get_mut(handle) {
+        if let Some(mut image) = images.get_mut(handle) {
             let rgba8 = matches!(
                 image.texture_descriptor.format,
                 TextureFormat::Rgba8UnormSrgb | TextureFormat::Rgba8Unorm

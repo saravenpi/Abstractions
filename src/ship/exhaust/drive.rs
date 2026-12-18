@@ -7,7 +7,8 @@ use super::jets::{Jet, Kind, Plume};
 use super::plume::{ExhaustMaterial, JetUniform};
 use super::shape::{Shape, shape, warp};
 use super::state::Exhaust;
-use super::tune::{OFF, RCS_LENGTH, SCROLL};
+use super::tune::{BOOST_SHIMMER, GIMBAL_MAX, OFF, RCS_LENGTH, SCROLL};
+use crate::ship::flight::BOOST;
 use crate::ship::mesh::{EXIT, LIFT};
 
 /// Returns the look of the plumes of `kind` of a ship: for a main engine the warp plume or the
@@ -89,25 +90,71 @@ pub fn paint(ships: Query<&Exhaust>, mut assets: ResMut<Assets<ExhaustMaterial>>
     }
 }
 
-/// Stretches the plumes of every ship to the length and the width its exhaust gives them, and
-/// hides the ones that are dead.
+/// Returns the orientation of `jet` in body axes, applying main-engine thrust-vectoring gimbal
+/// clamped to [`GIMBAL_MAX`] radians.
+pub(super) fn plume_rotation(jet: &Jet, gimbal: Vec3) -> Quat {
+    let base = Quat::from_rotation_arc(Vec3::Z, jet.dir);
+    if jet.kind != Kind::Main {
+        return base;
+    }
+    let command = gimbal.clamp(Vec3::NEG_ONE, Vec3::ONE);
+    let side = if jet.at.x.abs() < 1.0e-4 {
+        0.0
+    } else {
+        -jet.at.x.signum()
+    };
+    let tilt = Vec2::new(-command.y, command.x + side * command.z);
+    let len = tilt.length();
+    if len <= 1.0e-6 {
+        return base;
+    }
+    let angle = (len * GIMBAL_MAX).min(GIMBAL_MAX);
+    let dir = tilt / len;
+    let offset = Vec3::new(dir.x * angle.sin(), dir.y * angle.sin(), angle.cos());
+    base * Quat::from_rotation_arc(Vec3::Z, offset)
+}
+
+/// Returns the `(width, width, length)` high-frequency boost shimmer multiplier for `jet`.
+pub(super) fn shimmer(jet: &Jet, exhaust: &Exhaust, elapsed: f32) -> Vec3 {
+    if jet.kind != Kind::Main || exhaust.main <= 1.0 || exhaust.warp > OFF {
+        return Vec3::ONE;
+    }
+    let boost = ((exhaust.main - 1.0) / ((BOOST as f32).sqrt() - 1.0)).clamp(0.0, 1.0);
+    let phase = elapsed + jet.at.x * 0.7;
+    let wave = (phase * 47.0).sin() * 0.6 + (phase * 79.0 + 1.3).sin() * 0.4;
+    let w = 1.0 + BOOST_SHIMMER.0 * boost * wave;
+    let l = 1.0 + BOOST_SHIMMER.1 * boost * wave;
+    Vec3::new(w, w, l)
+}
+
+/// Stretches and gimbals the plumes of every ship from its exhaust, and hides the ones that are
+/// dead.
 pub fn stretch(
+    time: Option<Res<Time>>,
     ships: Query<&Exhaust>,
     mut plumes: Query<(&ChildOf, &Plume, &mut Transform, &mut Visibility)>,
 ) {
+    let elapsed = time.as_deref().map_or(0.0, Time::elapsed_secs);
     for (parent, Plume(jet), mut at, mut visibility) in &mut plumes {
         let Ok(exhaust) = ships.get(parent.parent()) else {
             continue;
         };
         let look = form(jet, exhaust);
-        let scale = Vec3::new(look.width, look.width, look.length);
-        if at.scale != scale {
-            at.scale = scale;
-        }
-        visibility.set_if_neq(if look.length > 0.0 {
+        let scale = Vec3::new(look.width, look.width, look.length) * shimmer(jet, exhaust, elapsed);
+        let gimbal = (exhaust.warp <= OFF)
+            .then_some(exhaust.gimbal)
+            .unwrap_or_default();
+        let rotation = plume_rotation(jet, gimbal);
+        at.set_if_neq(Transform {
+            scale,
+            rotation,
+            ..*at
+        });
+        let shown = if look.length > 0.0 {
             Visibility::Inherited
         } else {
             Visibility::Hidden
-        });
+        };
+        visibility.set_if_neq(shown);
     }
 }

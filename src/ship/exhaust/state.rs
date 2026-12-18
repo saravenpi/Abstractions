@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use super::dust::JETS;
 use super::plume::ExhaustMaterial;
 use super::shape::{ease, spool};
-use super::tune::{CARRY, HEAT_DOWN, HEAT_UP, RCS_SPOOL};
+use super::tune::{CARRY, GIMBAL_SPOOL, HEAT_DOWN, HEAT_UP, RCS_SPOOL};
 use crate::ship::assist::TURN_RATE;
 use crate::ship::body::Ship;
 use crate::ship::cockpit::{Cockpit, Lamp};
@@ -43,6 +43,8 @@ pub struct Exhaust {
     pub heat: f32,
     /// Fire of the attitude jets on each axis, from -1 to 1: pitch up, yaw left, roll left.
     pub rcs: Vec3,
+    /// Smoothed pitch, yaw and roll gimbal command from -1 to 1 driving main-engine thrust vectoring.
+    pub gimbal: Vec3,
     /// The air around the ship as a share of the air at sea level at home.
     pub air: f32,
     /// Puffs of dust each jet owes the ground: the four lift nozzles, then the two main engines.
@@ -145,25 +147,34 @@ type Hulls = (
     &'static mut Exhaust,
 );
 
+/// Returns the lift nozzle thrust demand for either the local ship or a remote cockpit.
+fn lift_demand(scene: &Scene, cockpit: &Cockpit, ship: Option<&Ship>, gravity: f64) -> f32 {
+    let asked = scene.helm.controls.lift;
+    ship.map_or_else(
+        || held(cockpit, gravity),
+        |ship| {
+            lift(
+                ship,
+                &scene.pace.report,
+                (asked, moving(&scene.skies, ship)),
+            )
+        },
+    )
+}
+
 /// Spools the exhaust of every ship toward the real state of its engines, for the frame.
 pub fn feed(scene: Scene, mut ships: Query<Hulls>) {
     let dt = scene.time.delta_secs().min(0.1);
     for (engine, cockpit, placed, ship, mut exhaust) in &mut ships {
         let thrust = if engine.warp > 0.0 { 0.0 } else { engine.level };
         let (thick, gravity) = air(&scene, placed);
-        let asked = scene.helm.controls.lift;
-        let pushed = ship.map_or_else(
-            || held(cockpit, gravity),
-            |ship| {
-                lift(
-                    ship,
-                    &scene.pace.report,
-                    (asked, moving(&scene.skies, ship)),
-                )
-            },
-        );
+        let pushed = lift_demand(&scene, cockpit, ship, gravity);
         let jets = demand(cockpit.asked.stick, ship);
-        let share = 1.0 - (-dt / RCS_SPOOL).exp();
+        let stick = if engine.warp > 0.0 {
+            Vec3::ZERO
+        } else {
+            cockpit.asked.stick.clamp(Vec3::NEG_ONE, Vec3::ONE)
+        };
         exhaust.main = spool(exhaust.main, thrust, dt);
         exhaust.lift = spool(exhaust.lift, pushed, dt);
         exhaust.warp = ease(exhaust.warp, engine.warp, (0.25, 0.8), dt);
@@ -174,7 +185,8 @@ pub fn feed(scene: Scene, mut ships: Query<Hulls>) {
             (HEAT_UP, HEAT_DOWN),
             dt,
         );
-        exhaust.rcs = exhaust.rcs.lerp(jets, share);
+        exhaust.rcs = exhaust.rcs.lerp(jets, 1.0 - (-dt / RCS_SPOOL).exp());
+        exhaust.gimbal = exhaust.gimbal.lerp(stick, 1.0 - (-dt / GIMBAL_SPOOL).exp());
         exhaust.air = thick;
     }
 }

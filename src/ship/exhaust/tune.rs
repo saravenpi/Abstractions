@@ -73,3 +73,12 @@ pub const TIP_LIGHT: f32 = 600.0;
 /// space: under the first the lift nozzles carry the ship, over the second they are shut. The
 /// wing of the ship carries its weight from about 25 metres per second in air at sea level.
 pub const CARRY: (f64, f64) = (20.0, 40.0);
+
+/// Maximum thrust-vectoring gimbal deflection of a main engine plume, in radians (10 degrees).
+pub const GIMBAL_MAX: f32 = 10.0 * std::f32::consts::PI / 180.0;
+
+/// Seconds the main engine gimbal actuators take to track pilot control inputs.
+pub const GIMBAL_SPOOL: f32 = 0.08;
+
+/// High-frequency boost shimmer amplitude as a share of plume width and length.
+pub const BOOST_SHIMMER: (f32, f32) = (0.025, 0.05);

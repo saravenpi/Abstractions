@@ -4,11 +4,13 @@
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
+use super::drive::{plume_rotation, shimmer};
+use super::jets::{Kind, jets};
 use super::shape::{Shape, ease, shape, spool, warp};
-use super::state::{demand, lift};
-use super::tune::{CARRY, SCROLL, SPOOL_DOWN, SPOOL_UP};
+use super::state::{Exhaust, demand, lift};
+use super::tune::{CARRY, GIMBAL_MAX, SCROLL, SPOOL_DOWN, SPOOL_UP};
 use crate::ship::body::Ship;
-use crate::ship::flight::Report;
+use crate::ship::flight::{BOOST, Report};
 use crate::ship::tune::LIFT_ACCEL;
 use crate::space::Frame;
 use crate::universe::BodyId;
@@ -71,18 +73,16 @@ fn the_engines_spool_over_their_time() {
     assert!(warm > 0.7 && cool > 0.8, "{warm} {cool}");
 }
 
-/// Returns a ship at rest over the home planet.
-fn flying() -> Ship {
-    let frame = Frame::Surface(BodyId::default());
-    Ship::at_rest(frame, DVec3::Y * 6.0e6, DQuat::IDENTITY)
-}
-
 /// The lift nozzles carry the push of the vertical thrusters, as a share of their full push, the
 /// lever on the gear, and are shut at rest and in fast forward flight. Before 0.11.0 they shut
 /// over a dynamic pressure of 400 Pa, so in thin air and in space a pitch fired them.
 #[test]
 fn the_lift_nozzles_follow_the_vertical_push() {
-    let ship = flying();
+    let ship = Ship::at_rest(
+        Frame::Surface(BodyId::default()),
+        DVec3::Y * 6.0e6,
+        DQuat::IDENTITY,
+    );
     let still = (0.0, DVec3::ZERO);
     let report = Report {
         proper: DVec3::Y * LIFT_ACCEL * 0.4,
@@ -98,12 +98,12 @@ fn the_lift_nozzles_follow_the_vertical_push() {
     assert_eq!(lift(&ship, &report, fast), 0.0);
     let turned = Ship {
         rot: DQuat::from_rotation_x(std::f64::consts::PI),
-        ..ship
+        ..ship.clone()
     };
     assert_eq!(lift(&turned, &report, still), 0.0);
     let gear = Ship {
         touching: true,
-        ..flying()
+        ..ship
     };
     assert_eq!(lift(&gear, &report, still), 0.0);
     assert!((lift(&gear, &report, (0.6, DVec3::ZERO)) - 0.6).abs() < 1.0e-6);
@@ -115,11 +115,50 @@ fn the_lift_nozzles_follow_the_vertical_push() {
 fn the_attitude_jets_follow_the_stick_and_the_gap() {
     let stick = Vec3::new(1.0, 0.0, 0.0);
     assert_eq!(demand(stick, None), stick);
-    let mut ship = flying();
+    let mut ship = Ship::at_rest(
+        Frame::Surface(BodyId::default()),
+        DVec3::Y * 6.0e6,
+        DQuat::IDENTITY,
+    );
     assert_eq!(demand(Vec3::ZERO, Some(&ship)), Vec3::ZERO);
     ship.spin = DVec3::new(0.0, 0.0, 0.6);
     assert_eq!(demand(Vec3::ZERO, Some(&ship)), Vec3::new(0.0, 0.0, -1.0));
     ship.spin = DVec3::new(0.7700000000000001, 0.0, 0.0);
     let held = demand(Vec3::X * 0.7, Some(&ship));
     assert!(held.x.abs() < 0.3, "{held}");
+}
+
+/// Main engine gimbal tilts physically with pitch, yaw and differential roll within +/- 10 degrees,
+/// while lift/RCS plumes stay fixed and boost adds a subtle high-frequency thrust shimmer.
+#[test]
+fn main_exhaust_gimbals_within_ten_degrees() {
+    let all = jets();
+    let mains: Vec<_> = all.iter().filter(|jet| jet.kind == Kind::Main).collect();
+    assert_eq!(plume_rotation(mains[0], Vec3::ZERO), Quat::IDENTITY);
+    assert!((plume_rotation(mains[0], Vec3::X) * Vec3::Z).y > 0.1);
+    assert!((plume_rotation(mains[0], Vec3::Y) * Vec3::Z).x < -0.1);
+    assert!((plume_rotation(mains[0], Vec3::Z) * Vec3::Z).y > 0.1);
+    assert!((plume_rotation(mains[1], Vec3::Z) * Vec3::Z).y < -0.1);
+    let cmds = [Vec3::ONE, Vec3::splat(-4.0), Vec3::new(3.0, -2.0, 5.0)];
+    for (jet, cmd) in mains
+        .iter()
+        .flat_map(|j| cmds.iter().map(move |c| (*j, *c)))
+    {
+        let angle = plume_rotation(jet, cmd).angle_between(Quat::IDENTITY);
+        assert!(angle <= GIMBAL_MAX + 1.0e-5, "{angle} > {GIMBAL_MAX}");
+    }
+    let lift_jet = all.iter().find(|jet| jet.kind == Kind::Lift).expect("lift");
+    assert_eq!(
+        plume_rotation(lift_jet, Vec3::ONE),
+        Quat::from_rotation_arc(Vec3::Z, lift_jet.dir)
+    );
+    let boost = |main| Exhaust {
+        main,
+        ..Exhaust::default()
+    };
+    assert_eq!(shimmer(mains[0], &boost(1.0), 0.25), Vec3::ONE);
+    assert_ne!(
+        shimmer(mains[0], &boost((BOOST as f32).sqrt()), 0.25),
+        Vec3::ONE
+    );
 }

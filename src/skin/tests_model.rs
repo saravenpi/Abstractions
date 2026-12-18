@@ -4,7 +4,7 @@ use bevy::asset::AssetPlugin;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 
-use super::{asset_exists, gltf_ready, shift_red_to_orange, shift_red_to_orange_rgba};
+use super::{asset_exists, empty_mesh, gltf_ready, shift_red_to_orange, shift_red_to_orange_rgba};
 
 /// Red accent pixels shift toward warm orange while grey, white, dark hull, blue and already
 /// orange pixels remain untouched.
@@ -62,4 +62,14 @@ fn gltf_ready_false_without_gltf_plugin() {
     app.add_plugins((MinimalPlugins, AssetPlugin::default()));
     let ready = app.world_mut().run_system_once(gltf_ready).unwrap();
     assert!(!ready);
+}
+
+/// The blank override mesh carries position, normal and UV attributes for PBR prepass validation.
+#[test]
+fn empty_mesh_has_prepass_attributes() {
+    let mesh = empty_mesh();
+    assert!(mesh.attribute(Mesh::ATTRIBUTE_POSITION).is_some());
+    assert!(mesh.attribute(Mesh::ATTRIBUTE_NORMAL).is_some());
+    assert!(mesh.attribute(Mesh::ATTRIBUTE_UV_0).is_some());
+    assert_eq!(mesh.count_vertices(), 3);
 }

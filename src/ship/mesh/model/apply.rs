@@ -1,13 +1,11 @@
 //! Mesh and material slot swapping for `ship.glb` overrides.
 
-use bevy::asset::RenderAssetUsages;
 use bevy::gltf::{Gltf, GltfMaterial};
-use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
 
 use crate::ship::mesh::{Looks, Skin};
 use crate::skin::{
-    GltfStores, HandleSwaps, first_mesh, into_standard_material, resolve_named_part,
+    GltfStores, HandleSwaps, empty_mesh, first_mesh, into_standard_material, resolve_named_part,
     shift_red_to_orange,
 };
 
@@ -51,10 +49,7 @@ fn blank_unmatched(
     matched: &[bool; 5],
     swaps: &mut HandleSwaps,
 ) {
-    let blank = meshes.add(Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::default(),
-    ));
+    let blank = meshes.add(empty_mesh());
     for skin in [Skin::Trim, Skin::Dark, Skin::Glow] {
         let i = skin as usize;
         if !matched[i] {
@@ -138,10 +133,7 @@ fn apply_leg_and_far(
         swaps.meshes.push((looks.leg.clone(), mesh.clone()));
         looks.leg = mesh;
     } else if hull {
-        let blank = meshes.add(Mesh::new(
-            PrimitiveTopology::TriangleList,
-            RenderAssetUsages::default(),
-        ));
+        let blank = meshes.add(empty_mesh());
         swaps.meshes.push((looks.leg.clone(), blank.clone()));
         looks.leg = blank;
     }

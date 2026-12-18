@@ -3,6 +3,7 @@
 //! plate, a drum and a ball, and the level of detail they are built at. A base area: it imports
 //! no other area of the game.
 
+mod blank;
 mod block;
 mod detail;
 mod loft;
@@ -20,6 +21,7 @@ mod tests;
 #[cfg(test)]
 mod tests_model;
 
+pub use blank::empty_mesh;
 pub use block::{Block, block};
 pub use detail::{Detail, LARGE, SMALL};
 pub use loft::{Ring, Section, loft};

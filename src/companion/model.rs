@@ -4,15 +4,13 @@
 //! companion [`Head`] and replaces the procedural body shell while preserving the live animated
 //! `Display::face` screen, antenna tip and thruster glow.
 
-use bevy::asset::RenderAssetUsages;
 use bevy::gltf::GltfAssetLabel;
-use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
 use bevy::world_serialization::WorldAssetRoot;
 
 use super::motion::Head;
 use super::shapes::Shapes;
-use crate::skin::{asset_exists, gltf_ready, rewrite_meshes};
+use crate::skin::{asset_exists, empty_mesh, gltf_ready, rewrite_meshes};
 
 /// Asset-relative path to the optional companion override model.
 const PATH: &str = "models/companion.glb";
@@ -63,10 +61,7 @@ fn blank_shell(
         return;
     }
     state.blanked = true;
-    let blank = meshes.add(Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::default(),
-    ));
+    let blank = meshes.add(empty_mesh());
     let swaps = [
         (shapes.body[0].clone(), blank.clone()),
         (shapes.body[1].clone(), blank.clone()),

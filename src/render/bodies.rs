@@ -6,7 +6,6 @@
 mod bake;
 mod class;
 mod dot;
-mod giant;
 mod light;
 mod lod;
 mod material;

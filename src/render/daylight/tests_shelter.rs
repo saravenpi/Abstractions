@@ -96,7 +96,10 @@ fn the_shaders_dim_the_place_ambient_by_the_shelter() {
 fn a_place_is_lit_by_its_own_star() {
     let daylight = include_str!("../daylight.wesl");
     assert!(daylight.contains("let open = place.shelter.y * shadow_at(height, altitude, radius)"));
-    assert!(!daylight.contains("SPACE_LUX"));
+    assert!(
+        daylight.contains("let lux = open + place.shelter.y * day.through * day.risen * left;")
+    );
+    assert!(daylight.contains("place.shelter.y / SPACE_LUX"));
     let sky = Sky::of(Vec3::ONE, &Air::HOME, (6000.0, 4000.0), STARLIGHT);
     let near = sky.uniform(Vec3::ZERO, Vec3::Y, (0.8, 9000.0));
     let dim = Sky {
@@ -105,6 +108,20 @@ fn a_place_is_lit_by_its_own_star() {
     };
     let far = dim.uniform(Vec3::ZERO, Vec3::Y, (0.8, 9000.0));
     assert_eq!(far.shelter.y, Palette::SPACE_LUX / 4.0);
-    let ratio = luminance(far.eye_sun.truncate()) / luminance(near.eye_sun.truncate());
-    assert!((ratio - 0.25).abs() < 1.0e-4, "{ratio}");
+    let sun_ratio = luminance(far.eye_sun.truncate()) / luminance(near.eye_sun.truncate());
+    assert!((sun_ratio - 0.25).abs() < 1.0e-4, "{sun_ratio}");
+    let day_near = sky
+        .uniform(Vec3::ZERO, Vec3::Y, (0.8, 0.0))
+        .eye_sky
+        .truncate();
+    let day_far = dim
+        .uniform(Vec3::ZERO, Vec3::Y, (0.8, 0.0))
+        .eye_sky
+        .truncate();
+    let sky_ratio = luminance(day_far) / luminance(day_near);
+    assert!((sky_ratio - 0.25).abs() < 0.01, "{sky_ratio}");
+    assert_eq!(
+        dim.uniform(Vec3::ZERO, Vec3::Y, (-0.8, 0.0)).eye_sky,
+        sky.uniform(Vec3::ZERO, Vec3::Y, (-0.8, 0.0)).eye_sky
+    );
 }

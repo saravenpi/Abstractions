@@ -8,7 +8,7 @@ use super::{CONTRAST, Haze, mean, sight, through};
 use crate::render::air::Air;
 use crate::render::scatter::DEPTH;
 use crate::render::weather::WeatherLook;
-use crate::universe::TOP_SCALES;
+use crate::universe::{PlanetClass, PlanetRecord, TOP_SCALES};
 
 /// Height in metres where the air of the Earth ends: twelve scale heights of 8 km.
 const TOP: f32 = HOME_SCALE * TOP_SCALES as f32;
@@ -118,5 +118,24 @@ fn pressure_moves_the_sight() {
     assert_eq!(
         Haze::of(&Air::HOME, 0.0, &WeatherLook::CALM).toward(2.0, 0.0),
         Vec3::ZERO
+    );
+}
+
+/// On a gas giant with a deep atmosphere, vertical aerosol optical depth stays bounded by the
+/// home scale height so surface bands remain visible from orbit.
+#[test]
+fn gas_giant_vertical_transmittance_stays_readable() {
+    let record = PlanetRecord {
+        class: PlanetClass::GasGiant,
+        pressure: 5.0,
+        ..PlanetRecord::TEMPERATE
+    };
+    let air = Air::of(&record);
+    let atmosphere = 450_000.0;
+    let haze = Haze::of(&air, atmosphere, &WeatherLook::CALM);
+    let transmitted = through(haze.toward(atmosphere, 0.0), atmosphere);
+    assert!(
+        transmitted.y > 0.25 && transmitted.x > transmitted.y,
+        "{transmitted}"
     );
 }

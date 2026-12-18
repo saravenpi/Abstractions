@@ -1,4 +1,5 @@
-//! Tests of the deck of a gas giant: a smooth sphere on its radius, in soft bands of its two tones.
+//! Tests of the deck of a gas giant: a smooth sphere on its radius, in the bands and storm
+//! tones of its [`Giant`] look.
 
 use std::sync::Arc;
 
@@ -7,7 +8,7 @@ use bevy::prelude::*;
 
 use super::bands::band;
 use super::node_mesh;
-use crate::universe::PlanetClass;
+use crate::universe::{Giant, PlanetRecord};
 use crate::world::Terrain;
 use crate::world::globe::far::bake;
 use crate::world::globe::tests_deck::giant;
@@ -48,13 +49,15 @@ fn a_giant_is_a_smooth_sphere() {
     assert!(node.len() > top);
 }
 
-/// The bands blend the two tones of the look, change with the latitude, and the same direction always
-/// gets the same colour.
+/// The bands blend the tones of the giant's look, change with the latitude, and the same direction
+/// always gets the same colour.
 #[test]
 fn a_giant_is_banded_in_its_tones() {
     let deck = giant();
-    let look = PlanetClass::GasGiant.look();
-    let (low, high) = (look.sea.min(look.land), look.sea.max(look.land));
+    let look = Giant::of(deck.record(), deck.seed()).expect("gas giant look");
+    let tones = [look.first, look.second * 0.72, look.storm];
+    let low = tones.into_iter().reduce(Vec3::min).unwrap();
+    let high = tones.into_iter().reduce(Vec3::max).unwrap();
     let around = |y: f64| DVec3::new((1.0 - y * y).sqrt(), y, 0.0);
     let colors: Vec<Vec3> = (0..=40)
         .map(|k| Vec3::from_slice(&band(&deck, around(k as f64 / 20.0 - 1.0))))
@@ -67,8 +70,27 @@ fn a_giant_is_banded_in_its_tones() {
     }
     let spread = colors
         .iter()
-        .map(|c| c.distance(look.sea))
+        .map(|c| c.distance(look.second))
         .fold(0.0, f32::max);
-    assert!(spread > 0.5 * look.land.distance(look.sea), "{spread}");
+    assert!(spread > 0.3 * look.first.distance(look.second), "{spread}");
     assert_eq!(band(&deck, around(0.3)), band(&deck, around(0.3)));
+}
+
+/// A cold ice giant uses the cold blue palette of [`Giant`] rather than a warm tan look.
+#[test]
+fn a_cold_giant_is_blue_not_tan() {
+    let warm = giant();
+    let cold_record = PlanetRecord {
+        temperature: 90.0,
+        ..*warm.record()
+    };
+    let cold = warm.clone().with_record(cold_record);
+    let cold_look = Giant::of(cold.record(), cold.seed()).expect("cold giant look");
+    assert!(cold_look.first.z > cold_look.first.x);
+    let around = |y: f64| DVec3::new((1.0 - y * y).sqrt(), y, 0.0);
+    for k in 0..=20 {
+        let color = Vec3::from_slice(&band(&cold, around(k as f64 / 10.0 - 1.0)));
+        assert!(color.z > color.x, "{color}");
+    }
+    assert_ne!(band(&warm, around(0.2)), band(&cold, around(0.2)));
 }

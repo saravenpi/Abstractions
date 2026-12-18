@@ -9,7 +9,6 @@ use bevy::prelude::*;
 
 use super::Body;
 use super::class::far;
-use super::giant::Giant;
 use super::material::BodyMaterial;
 use super::tune::VEIL_REACH;
 use super::veil::target;
@@ -18,7 +17,7 @@ use crate::render::observer::Observer;
 use crate::render::palette::Palette;
 use crate::render::smoothstep;
 use crate::render::vantage::Vantage;
-use crate::universe::{PlanetClass, PlanetRecord, PlanetSpec, Rings, Universe, Water};
+use crate::universe::{Giant, PlanetClass, PlanetRecord, PlanetSpec, Rings, Universe, Water};
 use crate::world::Globe;
 use crate::world::globe::far::{LEAVE, LIMIT, Range, handover, seen, sky_from};
 

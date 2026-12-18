@@ -5,11 +5,10 @@
 use bevy::prelude::*;
 
 use super::bake::shell_radius;
-use super::giant::Giant;
 use super::material::{BodyMaterial, BodyUniform};
 use super::photosphere::still;
 use super::veil::top;
-use crate::universe::{PlanetRecord, PlanetSpec, StarSpec};
+use crate::universe::{Giant, PlanetRecord, PlanetSpec, StarSpec, seed_shares};
 
 /// How far the seed of a planet moves its share of sea seen from afar, up or down.
 const SEA_SWING: f32 = 0.06;
@@ -32,19 +31,12 @@ pub struct Far {
     pub ember: Vec3,
 }
 
-/// Returns two shares from 0 to 1 drawn from the seed of a planet.
-pub(super) fn shares(seed: u64) -> (f32, f32) {
-    let mixed = (seed ^ (seed >> 29)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    let unit = |bits: u64| (bits & 0xFFF) as f32 / 4096.0;
-    (unit(mixed >> 52), unit(mixed >> 40))
-}
-
 /// Returns how a planet shows from afar: the land and the sea of its class mixed by the share of
 /// its surface under liquid, and the glow of a molten sea. The seed moves the mix and the
 /// brightness a little, so two planets of one class are not twins.
 pub fn far(record: &PlanetRecord, seed: u64) -> Far {
     let look = record.class.look();
-    let (wet, shade) = shares(seed);
+    let (wet, shade) = seed_shares(seed);
     let sea = (record.ocean as f32 + SEA_SWING * (2.0 * wet - 1.0)).clamp(0.0, 1.0);
     let bright = 1.0 + SHADE_SWING * (2.0 * shade - 1.0);
     Far {

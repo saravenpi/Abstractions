@@ -166,14 +166,14 @@ impl Palette {
     /// Returns this palette as seen from the camera in air `air` under star `star`.
     pub fn seen(mut self, sun: &SunDir, air: f32, star: Vec3) -> Self {
         let air = air.clamp(0.0, 1.0);
+        let open = (sun.lux / Self::SPACE_LUX).max(0.0);
         self.sun_dir = sun.dir;
         self.zenith *= air;
         self.horizon *= air;
         self.ambient = SPACE_AMBIENT_COLOR.lerp(self.ambient, air);
-        self.ambient_brightness =
-            Self::SPACE_AMBIENT + (self.ambient_brightness - Self::SPACE_AMBIENT) * air;
+        let lit = Self::NIGHT_AMBIENT + (self.ambient_brightness - Self::NIGHT_AMBIENT) * open;
+        self.ambient_brightness = Self::SPACE_AMBIENT + (lit - Self::SPACE_AMBIENT) * air;
         self.sun_color = peak(star).lerp(self.sun_color, air);
-        let open = sun.lux / Self::SPACE_LUX;
         self.sun_lux = (Self::SPACE_LUX * sun.lit * (1.0 - air) + self.sun_lux * air) * open;
         self.moon_lux *= air;
         self.stars = self.stars.max(1.0 - air);

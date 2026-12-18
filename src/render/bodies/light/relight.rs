@@ -4,7 +4,6 @@
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::super::giant::Giant;
 use super::super::material::{BodyMaterial, BodyUniform};
 use super::super::tune::VEIL_REACH;
 use super::super::veil::target;
@@ -16,7 +15,7 @@ use crate::render::clouds::toward_second;
 use crate::render::daylight::{PlaceUniform, Sky};
 use crate::render::sun::open_lux;
 use crate::render::vantage::{Nearby, Scene};
-use crate::universe::PlanetSpec;
+use crate::universe::{Giant, PlanetSpec};
 use crate::weather::drift;
 use crate::world::globe::far::LIMIT;
 use crate::world::{Link, spin};

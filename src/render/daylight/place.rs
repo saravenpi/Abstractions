@@ -188,7 +188,8 @@ impl Sky {
         let open = self.lux * shadow_at(height, altitude, self.radius) * (1.0 - air);
         let lux = open + self.lux * day.through * day.risen * air;
         let night = smoothstep(NIGHT_EDGE.0, NIGHT_EDGE.1, -seen) * air;
-        let swing = Palette::DAY_AMBIENT - Palette::NIGHT_AMBIENT;
+        let open_share = (self.lux / Palette::SPACE_LUX).max(0.0);
+        let swing = (Palette::DAY_AMBIENT - Palette::NIGHT_AMBIENT) * open_share;
         let sky = Palette::NIGHT_AMBIENT + swing * day.sky;
         let level =
             Palette::SPACE_AMBIENT + (sky - Palette::SPACE_AMBIENT) * air + self.starlight * night;

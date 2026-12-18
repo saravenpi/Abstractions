@@ -67,7 +67,7 @@ impl Haze {
         let load = air.share().sqrt() * air.depth() * (1.0 + DUST_AIR * air.dust());
         Self {
             gas: DEPTH * (dense / scale),
-            aerosol: AEROSOL * (load / look.sight().max(1.0e-3)),
+            aerosol: AEROSOL * (load / look.sight().max(1.0e-3)) * (HOME_SCALE / scale),
             scale,
         }
     }

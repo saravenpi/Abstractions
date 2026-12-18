@@ -50,6 +50,7 @@ const NIGHT_AMBIENT_COLOR: vec3<f32> = vec3<f32>(0.35, 0.45, 0.9);
 const SPACE_AMBIENT_COLOR: vec3<f32> = vec3<f32>(0.65, 0.72, 0.85);
 const NIGHT_AMBIENT: f32 = 0.32;
 const DAY_AMBIENT: f32 = 650.0;
+const SPACE_LUX: f32 = 12000.0;
 const SPACE_AMBIENT: f32 = 4.0;
 const TOP_SCALES: f32 = 12.0;
 const SHADOW_FADE: f32 = 0.2;
@@ -147,6 +148,10 @@ fn twilight(height: f32) -> f32 {
         * (1.0 - smoothstep(TWILIGHT_EDGES.y, TWILIGHT_EDGES.z, height));
 }
 
+fn sky_swing(place: Place) -> f32 {
+    return (DAY_AMBIENT - NIGHT_AMBIENT) * max(place.shelter.y / SPACE_LUX, 0.0);
+}
+
 fn light_at(place: Place, height: f32, altitude: f32) -> Light {
     let radius = place.centre.w;
     let seen = height + horizon_dip(altitude, radius);
@@ -155,7 +160,7 @@ fn light_at(place: Place, height: f32, altitude: f32) -> Light {
     let open = place.shelter.y * shadow_at(height, altitude, radius) * (1.0 - left);
     let lux = open + place.shelter.y * day.through * day.risen * left;
     let night = smoothstep(NIGHT_EDGE.x, NIGHT_EDGE.y, -seen) * left;
-    let sky_level = NIGHT_AMBIENT + (DAY_AMBIENT - NIGHT_AMBIENT) * day.sky;
+    let sky_level = NIGHT_AMBIENT + sky_swing(place) * day.sky;
     let level = SPACE_AMBIENT + (sky_level - SPACE_AMBIENT) * left + place.air.y * night;
     var out: Light;
     out.sun = to_linear(mix(peak(place.colour.rgb), day.tint, left)) * lux;
@@ -185,7 +190,7 @@ fn sky_gain(place: Place, world: vec3<f32>, eye: vec3<f32>) -> f32 {
     let radius = place.centre.w;
     let near = smoothstep(SKY_EDGE.x, SKY_EDGE.y, here.x + horizon_dip(here.y, radius));
     let seen = smoothstep(SKY_EDGE.x, SKY_EDGE.y, there.x + horizon_dip(there.y, radius));
-    let swing = DAY_AMBIENT - NIGHT_AMBIENT;
+    let swing = sky_swing(place);
     return (NIGHT_AMBIENT + swing * near) / (NIGHT_AMBIENT + swing * seen);
 }
 

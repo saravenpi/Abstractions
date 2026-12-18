@@ -66,7 +66,8 @@ fn halve(level: &[u8], side: usize, table: Option<&[f32; 256]>) -> Vec<u8> {
 pub fn chain(level: Vec<u8>, side: u32, srgb: bool) -> Vec<u8> {
     let table = srgb.then(linear_table);
     let mut side = side as usize;
-    let mut all = level.clone();
+    let mut all = Vec::with_capacity(level.len() * 4 / 3 + TEXEL);
+    all.extend_from_slice(&level);
     let mut current = level;
     while side > 1 {
         current = halve(&current, side, table.as_ref());

@@ -59,7 +59,7 @@ pub fn merged(distance: f32) -> f32 {
 #[cfg(test)]
 pub fn shade(t: f32, distance: f32, seed: f32) -> f32 {
     let far = merged(distance);
-    let tone = 0.5 + 0.6 * t;
+    let tone = 0.55 + 0.45 * t;
     let clump = 0.9 + 0.2 * seed;
     (tone + (1.0 - tone) * far) * (clump + (1.0 - clump) * far)
 }

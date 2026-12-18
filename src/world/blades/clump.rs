@@ -167,8 +167,8 @@ impl Clumps {
         Some(Sprig {
             at,
             lean: facing * form.lean * (0.6 + 0.8 * roll(7)),
-            height: form.height * clump.height * (0.8 + 0.4 * roll(8)),
-            width: form.width,
+            height: form.height * clump.height * (0.72 + 0.56 * roll(8)),
+            width: form.width * (0.85 + 0.3 * roll(10)),
             seed: 0.5 + 0.3 * clump.tint + 0.2 * (roll(9) - 0.5),
         })
     }

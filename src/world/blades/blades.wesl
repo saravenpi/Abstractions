@@ -47,7 +47,8 @@ const GUST_PUSH: f32 = 0.5;
 // comes edge on, by up to EDGE of the way, and wholly from BLEND_FROM to BLEND_TO, where a blade is a smudge
 // of the ground. SLIM is its width as a share of its height: a blade is a narrow sheet, not a tongue.
 const EDGE: f32 = 0.6;
-const SLIM: f32 = 0.045;
+const SLIM: f32 = 0.055;
+const SSS: f32 = 0.45;
 
 // A blade is lit as a rough diffuse sheet that leans to the local up: the lights of the scene with the
 // shadow of the ground under it, the point and spot lights of its cluster without shadow or specular, and
@@ -134,12 +135,14 @@ fn vertex(packed: Vertex) -> VertexOutput {
     let blow = gust(place_map, spot(v.uv_b));
     let lean = bend(root, up, seed, blow) + east * v.tangent.x + ahead * v.tangent.y;
     let spine = root + (up * (t - 0.35 * dot(lean, lean) * t * t) + lean * (t * t)) * height;
-    let at = spine + side * (v.uv.x * width * 0.5 * (1.0 - t * t));
-    let tone = mix(0.5 + 0.6 * t, 1.0, far);
+    let profile = (1.0 - t * t) * (0.9 + 0.25 * sin(t * PI));
+    let at = spine + side * (v.uv.x * width * 0.5 * profile);
+    let tone = mix(mix(0.55, 1.0, t), 1.0, far);
     let hue = (fract(seed * 17.0) - 0.5) * (1.0 - far);
-    let dry = vec3<f32>(1.0 + 0.24 * hue, 1.0, 1.0 - 0.3 * hue);
+    let shift = (fract(seed * 43.0) - 0.5) * (1.0 - far);
+    let dry = vec3<f32>(1.0 + 0.28 * hue, 1.0 + 0.1 * shift, 1.0 - 0.32 * hue);
     let carpet = mix(turf.low.rgb, turf.high.rgb, v.color.z) * v.color.w;
-    let clump = mix(0.9 + 0.2 * seed, 1.0, far);
+    let clump = mix((0.9 + 0.2 * seed) * (1.0 + 0.1 * shift), 1.0, far);
     let colour = carpet * dry * tone * clump * (1.0 + SHEEN * blow * thick);
     let ground = normalize((model * vec4<f32>(v.normal, 0.0)).xyz);
     let level = normalize(mix(ground, up, LEVEL * thick));
@@ -152,14 +155,32 @@ fn vertex(packed: Vertex) -> VertexOutput {
     return out;
 }
 
-fn sunlight(index: u32, world: vec4<f32>, up: vec3<f32>, frag: vec2<f32>, depth: f32) -> vec3<f32> {
+struct StarLight {
+    sun: vec3<f32>,
+    sss: vec3<f32>,
+}
+
+fn starlight(
+    index: u32,
+    world: vec4<f32>,
+    up: vec3<f32>,
+    view_dir: vec3<f32>,
+    frag: vec2<f32>,
+    depth: f32,
+    tip: f32,
+) -> StarLight {
     let light = &lights.directional_lights[index];
-    let facing = saturate(dot(up, (*light).direction_to_light));
+    let dir = (*light).direction_to_light;
+    let facing = saturate(dot(up, dir));
+    let back = pow(saturate(dot(-view_dir, dir)), 3.0) * tip;
     var shadow = 1.0;
-    if (facing > 0.0 && ((*light).flags & DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u) {
+    if ((facing > 0.0 || back > 0.0) && ((*light).flags & DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u) {
         shadow = fetch_directional_shadow(index, world, up, depth, frag);
     }
-    return (*light).color.rgb * (shadow * facing);
+    var out: StarLight;
+    out.sun = (*light).color.rgb * (shadow * facing);
+    out.sss = (*light).color.rgb * (shadow * back);
+    return out;
 }
 
 fn lamps(world: vec3<f32>, up: vec3<f32>, frag: vec2<f32>, depth: f32, ortho: bool) -> vec3<f32> {
@@ -200,20 +221,29 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let crease = clamp(in.uv.x * 3.0, -1.0, 1.0) * FOLD;
     let up = normalize(stand + wide / max(length(wide), 1e-4) * crease);
     let depth = view_z(in.world_position);
+    let far = smoothstep(BLEND_FROM, BLEND_TO, length(view.world_position - in.world_position.xyz));
+    let tip = in.uv.y * (1.0 - far);
     var sun = vec3<f32>(0.0);
+    var sss = vec3<f32>(0.0);
     for (var i: u32 = 0u; i < lights.n_directional_lights; i = i + 1u) {
-        sun += sunlight(i, in.world_position, up, in.position.xy, depth);
+        let hit = starlight(i, in.world_position, up, pbr_input.V, in.position.xy, depth, tip);
+        sun += hit.sun;
+        sss += hit.sss;
     }
     sun += lamps(in.world_position.xyz, up, in.position.xy, depth, pbr_input.is_orthographic);
     var sky = lights.ambient_color.rgb;
     if (place.air.z > 0.0) {
         let here = shaded_light(place_map, place, in.world_position.xyz);
+        let back = pow(saturate(dot(-pbr_input.V, place.star.xyz)), 3.0) * tip;
         sun += (here.sun - place.eye_sun.rgb) * saturate(dot(up, place.star.xyz));
+        sss += (here.sun - place.eye_sun.rgb) * back;
         sky += (here.sky - place.eye_sky.rgb) * place.shelter.x;
     }
+    sss = max(sss, vec3<f32>(0.0));
+    let warm = base * vec3<f32>(1.25, 1.1, 0.55);
     let facing = max(dot(up, pbr_input.V), 0.0001);
     let soft = EnvBRDFApprox(base, F_AB(1.0, facing));
-    let lit = max(view.exposure * (base * sun * (1.0 / PI) + soft * sky), vec3<f32>(0.0));
+    let lit = max(view.exposure * ((base * sun + warm * sss * SSS) * (1.0 / PI) + soft * sky), vec3<f32>(0.0));
     var out: FragmentOutput;
     out.color = vec4<f32>(lit, 1.0);
     out.color = through_air(&pbr_input, out.color, place);

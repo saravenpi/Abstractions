@@ -4,9 +4,9 @@
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::files::ALBEDO;
+use super::files::{load, read};
 use super::frame::texels;
-use super::layers::{SIDE, build, decode};
+use super::layers::{array, build, decode};
 use super::mips::{chain, levels, linear_table};
 use super::tune::PERIOD;
 use crate::space::{Anchor, Frame};
@@ -16,16 +16,26 @@ use crate::world::lands::KINDS;
 /// Both arrays hold one layer per material, of the same size, with every mipmap level down to one texel.
 #[test]
 fn the_arrays_match() {
-    let arrays = build().expect("the embedded files read");
-    let texels: u32 = (0..levels(SIDE)).map(|level| (SIDE >> level).pow(2)).sum();
+    let arrays = build().expect("the ground files read");
     for image in [&arrays.albedo, &arrays.pack] {
         let size = image.texture_descriptor.size;
-        assert_eq!((size.width, size.height), (SIDE, SIDE));
+        let side = size.width;
+        let texels: u32 = (0..levels(side)).map(|level| (side >> level).pow(2)).sum();
+        assert!(side.is_power_of_two() && side >= 1024);
+        assert_eq!(size.height, side);
         assert_eq!(size.depth_or_array_layers as usize, KINDS.len());
-        assert_eq!(image.texture_descriptor.mip_level_count, 11);
+        assert_eq!(image.texture_descriptor.mip_level_count, levels(side));
         let bytes = image.data.as_ref().map_or(0, Vec::len);
         assert_eq!(bytes, KINDS.len() * texels as usize * 4);
     }
+}
+
+/// Missing ground files and invalid or empty layer inputs return nothing instead of failing loudly.
+#[test]
+fn missing_or_invalid_files_return_none() {
+    assert!(read("missing-kind", "albedo").is_none());
+    assert!(decode(b"not a png", true).is_none());
+    assert!(array(&[], true).is_none());
 }
 
 /// The mean colour of each material in the table is the mean of its albedo file, in linear values, so the
@@ -33,8 +43,10 @@ fn the_arrays_match() {
 #[test]
 fn the_table_holds_the_means_of_the_files() {
     let table = linear_table();
-    for (kind, file) in KINDS.iter().zip(ALBEDO) {
-        let texels = decode(file, true).expect("an albedo file of the right size");
+    let files = load("albedo").expect("the albedo files read");
+    for (kind, file) in KINDS.iter().zip(&files) {
+        let (texels, side) = decode(file, true).expect("an albedo file of the right size");
+        assert!(side.is_power_of_two() && side >= 1024);
         let mut sum = [0.0_f64; 3];
         for texel in texels.as_chunks::<4>().0 {
             for (c, total) in sum.iter_mut().enumerate() {

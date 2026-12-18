@@ -15,13 +15,10 @@ use bevy::render::render_resource::{
     TextureViewDimension,
 };
 
-use super::files::{ALBEDO, PACK};
+use super::files;
 use super::mips;
 use super::tune::{ANISOTROPY, FAR, NEAR_TO_FAR, PERIOD, TILES, TO_PLAIN};
-use crate::world::lands::{GroundKind, KINDS};
-
-/// Side of every layer of the arrays, in texels.
-pub const SIDE: u32 = 1024;
+use crate::world::lands::GroundKind;
 
 /// The ground materials as `ground/layers.wesl` reads them: the `Kinds` block.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ShaderType)]
@@ -55,14 +52,16 @@ pub struct Arrays {
     pub pack: Image,
 }
 
-/// Returns the RGBA8 texels of the PNG `file`, read as sRGB when `srgb`, or nothing when it is not a PNG of
-/// [`SIDE`] by [`SIDE`] texels.
-pub fn decode(file: &[u8], srgb: bool) -> Option<Vec<u8>> {
+/// Returns the RGBA8 texels and side length of the square power-of-two PNG `file`, read as sRGB when
+/// `srgb`, or nothing when it cannot be decoded or is not a square power-of-two RGBA8 image.
+pub fn decode(file: &[u8], srgb: bool) -> Option<(Vec<u8>, u32)> {
     let (kind, formats) = (ImageType::Extension("png"), CompressedImageFormats::NONE);
     let usage = RenderAssetUsages::default();
     let image = Image::from_buffer(file, kind, formats, srgb, ImageSampler::Default, usage).ok()?;
-    let square = image.width() == SIDE && image.height() == SIDE;
-    square.then_some(image.data).flatten()
+    let (width, height) = (image.width(), image.height());
+    let valid = width > 0 && width == height && width.is_power_of_two();
+    let data = valid.then_some(image.data).flatten()?;
+    (data.len() == (width as usize) * (width as usize) * 4).then_some((data, width))
 }
 
 /// Returns the sampler of the arrays: repeating along both axes, filtered between texels, between levels
@@ -74,40 +73,53 @@ fn sampler() -> ImageSampler {
     ImageSampler::Descriptor(descriptor)
 }
 
-/// Returns the array of the PNG `files`, one layer each with every mipmap level, in sRGB when `srgb`, or
-/// nothing when one of them cannot be read.
-pub fn array(files: &[&[u8]], srgb: bool) -> Option<Image> {
-    let mut data = Vec::new();
-    for file in files {
-        data.extend(mips::chain(decode(file, srgb)?, SIDE, srgb));
-    }
+/// Packs `data` into a `D2Array` image of `layers` square textures of side `side` with mipmaps, in sRGB when
+/// `srgb`.
+fn texture(data: Vec<u8>, side: u32, layers: u32, srgb: bool) -> Image {
     let format = match srgb {
         true => TextureFormat::Rgba8UnormSrgb,
         false => TextureFormat::Rgba8Unorm,
     };
     let size = Extent3d {
-        width: SIDE,
-        height: SIDE,
-        depth_or_array_layers: files.len() as u32,
+        width: side,
+        height: side,
+        depth_or_array_layers: layers,
     };
     let usage = RenderAssetUsages::RENDER_WORLD;
     let mut image = Image::new_uninit(size, TextureDimension::D2, format, usage);
     image.data = Some(data);
-    image.texture_descriptor.mip_level_count = mips::levels(SIDE);
+    image.texture_descriptor.mip_level_count = mips::levels(side);
     image.texture_view_descriptor = Some(TextureViewDescriptor {
         dimension: Some(TextureViewDimension::D2Array),
         ..default()
     });
     image.sampler = sampler();
-    Some(image)
+    image
 }
 
-/// Builds both arrays from the embedded files, or nothing when a file cannot be read. It reads only the
-/// files and is safe on any thread.
+/// Returns the array of the PNG `files`, one layer each of matching square power-of-two size with every
+/// mipmap level, in sRGB when `srgb`, or nothing when empty, unreadable or mismatched in size.
+pub fn array(files: &[Vec<u8>], srgb: bool) -> Option<Image> {
+    let mut layers = files.iter();
+    let (first, side) = decode(layers.next()?, srgb)?;
+    let mut data = mips::chain(first, side, srgb);
+    for file in layers {
+        let (texels, layer_side) = decode(file, srgb)?;
+        if layer_side != side {
+            return None;
+        }
+        data.extend(mips::chain(texels, side, srgb));
+    }
+    Some(texture(data, side, files.len() as u32, srgb))
+}
+
+/// Builds both arrays from the ground files on disk, or nothing when a file cannot be read. It reads only
+/// the files and is safe on any thread.
 pub fn build() -> Option<Arrays> {
-    debug_assert_eq!(KINDS.len(), ALBEDO.len());
+    let albedo = files::load("albedo")?;
+    let pack = files::load("pack")?;
     Some(Arrays {
-        albedo: array(&ALBEDO, true)?,
-        pack: array(&PACK, false)?,
+        albedo: array(&albedo, true)?,
+        pack: array(&pack, false)?,
     })
 }

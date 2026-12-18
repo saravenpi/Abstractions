@@ -9,7 +9,7 @@ use super::tune::FINE;
 
 /// The corners a blade that bends adds, as the first uv of each: the left and the right edge of the lower
 /// rung, then of the upper one, with the share of the length of the blade each rung stands at.
-pub const RUNGS: [[f32; 2]; 4] = [[-1.0, 0.4], [1.0, 0.4], [-1.0, 0.75], [1.0, 0.75]];
+pub const RUNGS: [[f32; 2]; 4] = [[-1.0, 0.35], [1.0, 0.35], [-1.0, 0.70], [1.0, 0.70]];
 
 /// Returns whether a blade of rank `rank` bends.
 pub fn fine(rank: f32) -> bool {

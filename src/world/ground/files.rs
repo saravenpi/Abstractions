@@ -1,26 +1,52 @@
-//! The files of the ground materials, embedded in the binary in the order of `lands::KINDS`.
+//! The files of the ground materials, read from disk in the order of `lands::KINDS`.
 
-/// The albedo of each ground material: 8-bit sRGB PNG, 1024 by 1024 texels.
-pub const ALBEDO: [&[u8]; 8] = [
-    include_bytes!("../../../assets/ground/rock-albedo.png"),
-    include_bytes!("../../../assets/ground/cliff-albedo.png"),
-    include_bytes!("../../../assets/ground/soil-albedo.png"),
-    include_bytes!("../../../assets/ground/sand-albedo.png"),
-    include_bytes!("../../../assets/ground/grass-albedo.png"),
-    include_bytes!("../../../assets/ground/snow-albedo.png"),
-    include_bytes!("../../../assets/ground/scree-albedo.png"),
-    include_bytes!("../../../assets/ground/beach-albedo.png"),
-];
+use std::path::{Path, PathBuf};
 
-/// The pack of each ground material: 8-bit linear RGBA PNG, 1024 by 1024 texels: the normal along the two
-/// texture axes in red and green (OpenGL convention, Y up), the roughness in blue and the height in alpha.
-pub const PACK: [&[u8]; 8] = [
-    include_bytes!("../../../assets/ground/rock-pack.png"),
-    include_bytes!("../../../assets/ground/cliff-pack.png"),
-    include_bytes!("../../../assets/ground/soil-pack.png"),
-    include_bytes!("../../../assets/ground/sand-pack.png"),
-    include_bytes!("../../../assets/ground/grass-pack.png"),
-    include_bytes!("../../../assets/ground/snow-pack.png"),
-    include_bytes!("../../../assets/ground/scree-pack.png"),
-    include_bytes!("../../../assets/ground/beach-pack.png"),
-];
+use crate::world::lands::KINDS;
+
+/// Directory under the working root, executable folder or manifest holding the ground PNGs.
+const DIR: &str = "assets/ground";
+
+/// Returns the path of `file` next to the running executable or inside a macOS bundle `Resources` folder.
+fn exe_path(file: &str) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    let next = dir.join(DIR).join(file);
+    if next.is_file() {
+        return Some(next);
+    }
+    dir.parent()
+        .map(|up| up.join("Resources").join(DIR).join(file))
+        .filter(|p| p.is_file())
+}
+
+/// Returns the path of `file` under `assets/ground`, checking the working directory, the executable
+/// directory and `CARGO_MANIFEST_DIR`.
+fn path(file: &str) -> Option<PathBuf> {
+    let local = Path::new(DIR).join(file);
+    if local.is_file() {
+        return Some(local);
+    }
+    if let Some(found) = exe_path(file) {
+        return Some(found);
+    }
+    option_env!("CARGO_MANIFEST_DIR")
+        .map(|root| Path::new(root).join(DIR).join(file))
+        .filter(|p| p.is_file())
+}
+
+/// Returns the raw PNG bytes of `<name>-<kind>.png` from disk, or nothing when absent or unreadable.
+pub fn read(name: &str, kind: &str) -> Option<Vec<u8>> {
+    let file = format!("{name}-{kind}.png");
+    std::fs::read(path(&file)?).ok()
+}
+
+/// Returns the raw PNG bytes of the `kind` map (`"albedo"` or `"pack"`) for all eight ground materials in
+/// the order of [`KINDS`], or nothing when any file is absent or unreadable.
+pub fn load(kind: &str) -> Option<[Vec<u8>; 8]> {
+    let mut out = Vec::with_capacity(KINDS.len());
+    for entry in KINDS {
+        out.push(read(entry.name, kind)?);
+    }
+    out.try_into().ok()
+}

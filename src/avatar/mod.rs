@@ -31,6 +31,7 @@ mod leap;
 mod looks;
 mod marks;
 mod mesh;
+mod model;
 mod neck;
 mod outfit;
 mod own;
@@ -212,6 +213,7 @@ fn systems(app: &mut App) {
 pub(super) fn plugin(app: &mut App) {
     app.register_required_components::<Avatar, crate::world::Reflected>();
     systems(app);
+    model::plugin(app);
     flashlight::plugin(app);
     tread::plugin(app);
     let feet = soles::soles.after(fill::fill).in_set(AvatarSet::Fill);

@@ -22,7 +22,7 @@ fn lining() -> StandardMaterial {
 #[derive(Debug, Clone)]
 pub struct Kit {
     /// The fixed interior: the frame, the plates and the accents of the cabin, and the tub.
-    pub(super) fixed: Vec<Drawn>,
+    pub(in crate::ship) fixed: Vec<Drawn>,
     /// The centre stick, the throttle lever, the gear lever and the warp switch.
     pub(super) levers: [Drawn; 4],
     /// The rudder pedal.
@@ -30,7 +30,7 @@ pub struct Kit {
     /// The loose strap.
     pub(super) strap: Drawn,
     /// The glass and the frame of the canopy, built around its hinge.
-    pub(super) canopy: [Drawn; 2],
+    pub(in crate::ship) canopy: [Drawn; 2],
     /// The unit square, centred, that the displays are drawn on.
     pub(super) screen: Handle<Mesh>,
 }

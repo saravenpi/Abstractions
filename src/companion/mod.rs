@@ -13,6 +13,7 @@ mod gaze;
 mod idle;
 mod limbs;
 mod mind;
+mod model;
 mod mood;
 mod motion;
 mod neck;
@@ -131,6 +132,7 @@ pub fn studio(app: &mut App) {
 pub(super) fn plugin(app: &mut App) {
     app.register_required_components::<Companion, crate::world::Reflected>();
     let rendered = resource_exists::<Warm>.and_then(resource_exists::<Assets<Image>>);
+    model::plugin(app);
     app.init_resource::<CompanionSense>()
         .add_systems(Startup, spawn::warm.run_if(rendered))
         .add_message::<CompanionChirp>()

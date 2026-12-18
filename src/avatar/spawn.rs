@@ -77,11 +77,14 @@ fn bones(commands: &mut Commands, looks: &Looks, root: Entity) -> [Entity; SEGS]
     let mut all = [root; SEGS];
     for seg in Seg::ALL {
         let parent = seg.parent().map_or(root, |parent| all[parent as usize]);
-        let material = if seg == Seg::Head {
+        let default_mat = if seg == Seg::Head {
             &looks.helmet
         } else {
             &looks.shell
         };
+        let material = looks.materials[seg as usize]
+            .as_ref()
+            .unwrap_or(default_mat);
         let shell = MeshMaterial3d(material.clone());
         let near = (
             Mesh3d(looks.segments[seg as usize].clone()),
@@ -201,6 +204,7 @@ pub fn spawn(
     if !players.iter().any(|player| bare(&player)) {
         return;
     }
+    let had = looks.is_some();
     let looks = match looks {
         Some(looks) => looks.clone(),
         None => Looks::new(&mut stock.meshes, &mut stock.materials),
@@ -208,7 +212,9 @@ pub fn spawn(
     for player in players.iter().filter(bare) {
         puppet(&mut commands, &mut stock, &looks, Some(player));
     }
-    commands.insert_resource(looks);
+    if !had {
+        commands.insert_resource(looks);
+    }
 }
 
 /// Registers only what dresses, poses and paints the bodies, for a studio with no game around it:

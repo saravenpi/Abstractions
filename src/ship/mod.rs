@@ -169,6 +169,7 @@ fn flight(app: &mut App) {
         ),
     );
     cargo::plugin(app);
+    mesh::model_plugin(app);
 }
 
 /// Registers the ship resources, messages and systems. Calm water mirrors the ship.

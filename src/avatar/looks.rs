@@ -35,6 +35,8 @@ pub struct Looks {
     pub cone: Handle<Mesh>,
     /// The fabric of the wingsuit, lit from both sides.
     pub cloth: Handle<StandardMaterial>,
+    /// Optional per-segment material overrides loaded from an external `.glb` model.
+    pub materials: [Option<Handle<StandardMaterial>>; SEGS],
 }
 
 /// Returns a forward material: `lit` for the matte shell coloured by the vertex colours, or unlit,
@@ -107,6 +109,7 @@ impl Looks {
             disc: meshes.add(glow(0.0)),
             cone: meshes.add(glow(1.0)),
             cloth: materials.add(sheet(accent)),
+            materials: [const { None }; SEGS],
         }
     }
 }

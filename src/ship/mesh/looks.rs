@@ -19,17 +19,17 @@ pub struct Looks {
     /// The material of each skin, in the order of [`Skin::ALL`].
     pub skins: [Handle<StandardMaterial>; 5],
     /// The hull, one mesh per skin.
-    hull: [Handle<Mesh>; 5],
+    pub(super) hull: [Handle<Mesh>; 5],
     /// The far hull, one mesh with its plating painted in its vertex colours.
-    far: Part,
+    pub(super) far: Part,
     /// The red, green and white lights.
     lamps: [Part; 3],
     /// One leg of the gear.
-    leg: Handle<Mesh>,
+    pub(super) leg: Handle<Mesh>,
     /// The exhaust.
     jet: Handle<Mesh>,
     /// The cockpit.
-    cockpit: Kit,
+    pub(super) cockpit: Kit,
 }
 
 /// Returns the unlit material of a light of linear colour `rgb`, far above 1 so that it blooms.

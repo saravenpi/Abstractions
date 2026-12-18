@@ -46,6 +46,25 @@ pub enum Seg {
 /// Number of segments.
 pub const SEGS: usize = 15;
 
+/// Node names of every segment in the order of [`Seg::ALL`].
+const NAMES: [&str; SEGS] = [
+    "Pelvis",
+    "Torso",
+    "Head",
+    "UpperArmL",
+    "UpperArmR",
+    "ForearmL",
+    "ForearmR",
+    "HandL",
+    "HandR",
+    "ThighL",
+    "ThighR",
+    "ShinL",
+    "ShinR",
+    "BootL",
+    "BootR",
+];
+
 impl Seg {
     /// Every segment, parents before children.
     pub const ALL: [Seg; SEGS] = [
@@ -65,6 +84,11 @@ impl Seg {
         Seg::BootL,
         Seg::BootR,
     ];
+
+    /// Returns the glTF node name of this segment.
+    pub const fn name(self) -> &'static str {
+        NAMES[self as usize]
+    }
 
     /// Returns the segment this one hangs from, or nothing for the pelvis.
     pub fn parent(self) -> Option<Seg> {

@@ -18,9 +18,9 @@ use bevy::tasks::{
     AsyncComputeTaskPool, Task, TaskPool, block_on, futures_lite::future::poll_once,
 };
 
-use super::hull::{HullLayers, HullMaterial};
 #[cfg(test)]
-use super::paint::Finish;
+use super::super::paint::Finish;
+use super::{HullLayers, HullMaterial};
 
 /// Texture filename prefixes in layer order: Clad (0), Metal (1), Grate (2), Deck (3).
 const PREFIXES: [&str; 4] = ["clad", "metal", "grate", "deck"];
@@ -204,7 +204,7 @@ pub(super) fn bind(
         live: Vec4::X,
     };
     for id in stale.drain(..) {
-        if let Some(mat) = materials.get_mut(id) {
+        if let Some(mut mat) = materials.get_mut(id) {
             mat.extension.albedo = Some(textures.albedo.clone());
             mat.extension.pack = Some(textures.pack.clone());
             mat.extension.layers = layers;

@@ -20,9 +20,11 @@ use bevy::render::render_resource::{
 };
 use bevy::shader::ShaderRef;
 
+#[path = "textures.rs"]
 mod textures;
 
 #[cfg(test)]
+#[path = "tests_textures.rs"]
 mod tests_textures;
 
 use super::lot::Lot;

@@ -1,24 +1,24 @@
 # Ground textures
 
-The ground materials of the terrain. Every file comes from ambientCG and is licensed CC0 1.0 (https://docs.ambientcg.com/license). No attribution is required; this table records the source of each file.
+The ground materials of the terrain. Every file comes from Poly Haven and is licensed CC0 1.0 (https://polyhaven.com/license). No attribution is required; this table records the source of each file.
 
-Each set was downloaded as its 1K PNG archive. `<name>-albedo.png` is the `_Color` map of the set, saved as 8-bit RGB. `<name>-pack.png` is 8-bit RGBA: red and green are the red and green of the `_NormalGL` map (OpenGL convention, Y up), blue is the `_Roughness` map and alpha the `_Displacement` map, each cut to 8 bits. Nothing else was changed. A short standard-library Python script did the packing, PNG in and PNG out; it is not part of the game.
+Each set was downloaded at 2K resolution. `<name>-albedo.png` is the 8-bit sRGB diffuse map resized to 2048x2048. `<name>-pack.png` is 8-bit RGBA: red and green are the red and green of the OpenGL normal map (`nor_gl`, Y up), blue is the roughness map, and alpha is the displacement map.
 
-| File | Asset | Page | Download | Licence | Date |
-| --- | --- | --- | --- | --- | --- |
-| `rock-albedo.png` | Rock030 | https://ambientcg.com/view?id=Rock030 | https://ambientcg.com/get?file=Rock030_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `rock-pack.png` | Rock030 | https://ambientcg.com/view?id=Rock030 | https://ambientcg.com/get?file=Rock030_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `cliff-albedo.png` | Rocks011 | https://ambientcg.com/view?id=Rocks011 | https://ambientcg.com/get?file=Rocks011_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `cliff-pack.png` | Rocks011 | https://ambientcg.com/view?id=Rocks011 | https://ambientcg.com/get?file=Rocks011_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `soil-albedo.png` | Ground103 | https://ambientcg.com/view?id=Ground103 | https://ambientcg.com/get?file=Ground103_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `soil-pack.png` | Ground103 | https://ambientcg.com/view?id=Ground103 | https://ambientcg.com/get?file=Ground103_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `sand-albedo.png` | Ground080 | https://ambientcg.com/view?id=Ground080 | https://ambientcg.com/get?file=Ground080_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `sand-pack.png` | Ground080 | https://ambientcg.com/view?id=Ground080 | https://ambientcg.com/get?file=Ground080_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `grass-albedo.png` | Ground037 | https://ambientcg.com/view?id=Ground037 | https://ambientcg.com/get?file=Ground037_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `grass-pack.png` | Ground037 | https://ambientcg.com/view?id=Ground037 | https://ambientcg.com/get?file=Ground037_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `snow-albedo.png` | Snow010A | https://ambientcg.com/view?id=Snow010A | https://ambientcg.com/get?file=Snow010A_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `snow-pack.png` | Snow010A | https://ambientcg.com/view?id=Snow010A | https://ambientcg.com/get?file=Snow010A_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `scree-albedo.png` | Gravel040 | https://ambientcg.com/view?id=Gravel040 | https://ambientcg.com/get?file=Gravel040_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `scree-pack.png` | Gravel040 | https://ambientcg.com/view?id=Gravel040 | https://ambientcg.com/get?file=Gravel040_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `beach-albedo.png` | Ground055S | https://ambientcg.com/view?id=Ground055S | https://ambientcg.com/get?file=Ground055S_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
-| `beach-pack.png` | Ground055S | https://ambientcg.com/view?id=Ground055S | https://ambientcg.com/get?file=Ground055S_1K-PNG.zip | CC0 1.0 | 2026-12-05 |
+| File | Asset | Page | Licence | Date |
+| --- | --- | --- | --- | --- |
+| `rock-albedo.png` | rocky_terrain_02 | https://polyhaven.com/a/rocky_terrain_02 | CC0 1.0 | 2026-12-18 |
+| `rock-pack.png` | rocky_terrain_02 | https://polyhaven.com/a/rocky_terrain_02 | CC0 1.0 | 2026-12-18 |
+| `cliff-albedo.png` | aerial_rocks_04 | https://polyhaven.com/a/aerial_rocks_04 | CC0 1.0 | 2026-12-18 |
+| `cliff-pack.png` | aerial_rocks_04 | https://polyhaven.com/a/aerial_rocks_04 | CC0 1.0 | 2026-12-18 |
+| `soil-albedo.png` | forest_ground_04 | https://polyhaven.com/a/forest_ground_04 | CC0 1.0 | 2026-12-18 |
+| `soil-pack.png` | forest_ground_04 | https://polyhaven.com/a/forest_ground_04 | CC0 1.0 | 2026-12-18 |
+| `sand-albedo.png` | sand_01 | https://polyhaven.com/a/sand_01 | CC0 1.0 | 2026-12-18 |
+| `sand-pack.png` | sand_01 | https://polyhaven.com/a/sand_01 | CC0 1.0 | 2026-12-18 |
+| `grass-albedo.png` | leafy_grass | https://polyhaven.com/a/leafy_grass | CC0 1.0 | 2026-12-18 |
+| `grass-pack.png` | leafy_grass | https://polyhaven.com/a/leafy_grass | CC0 1.0 | 2026-12-18 |
+| `snow-albedo.png` | snow_02 | https://polyhaven.com/a/snow_02 | CC0 1.0 | 2026-12-18 |
+| `snow-pack.png` | snow_02 | https://polyhaven.com/a/snow_02 | CC0 1.0 | 2026-12-18 |
+| `scree-albedo.png` | gravelly_sand | https://polyhaven.com/a/gravelly_sand | CC0 1.0 | 2026-12-18 |
+| `scree-pack.png` | gravelly_sand | https://polyhaven.com/a/gravelly_sand | CC0 1.0 | 2026-12-18 |
+| `beach-albedo.png` | aerial_beach_01 | https://polyhaven.com/a/aerial_beach_01 | CC0 1.0 | 2026-12-18 |
+| `beach-pack.png` | aerial_beach_01 | https://polyhaven.com/a/aerial_beach_01 | CC0 1.0 | 2026-12-18 |

@@ -26,35 +26,35 @@ pub struct GroundKind {
 pub const KINDS: [GroundKind; 8] = [
     GroundKind {
         name: "rock",
-        mean: [0.0840, 0.0782, 0.0661],
+        mean: [0.0841, 0.0784, 0.0142],
     },
     GroundKind {
         name: "cliff",
-        mean: [0.1353, 0.1258, 0.1040],
+        mean: [0.1375, 0.0911, 0.0319],
     },
     GroundKind {
         name: "soil",
-        mean: [0.2032, 0.1440, 0.0856],
+        mean: [0.1559, 0.1107, 0.0661],
     },
     GroundKind {
         name: "sand",
-        mean: [0.4616, 0.3424, 0.1650],
+        mean: [0.3832, 0.3073, 0.1631],
     },
     GroundKind {
         name: "grass",
-        mean: [0.3305, 0.3061, 0.1114],
+        mean: [0.3254, 0.2390, 0.1085],
     },
     GroundKind {
         name: "snow",
-        mean: [0.7353, 0.8597, 0.9713],
+        mean: [0.3789, 0.3788, 0.3902],
     },
     GroundKind {
         name: "scree",
-        mean: [0.1328, 0.1324, 0.1117],
+        mean: [0.2940, 0.1631, 0.0774],
     },
     GroundKind {
         name: "beach",
-        mean: [0.3455, 0.3137, 0.2215],
+        mean: [0.2839, 0.2375, 0.1959],
     },
 ];
 

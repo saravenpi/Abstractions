@@ -9,10 +9,21 @@
 use bevy::asset::embedded_asset;
 use bevy::material::OpaqueRendererMethod;
 use bevy::math::DVec3;
-use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{
+    ExtendedMaterial, MaterialExtension, MaterialExtensionKey, MaterialExtensionPipeline,
+    MaterialPlugin,
+};
 use bevy::prelude::*;
-use bevy::render::render_resource::AsBindGroup;
+use bevy::render::render_resource::{
+    AsBindGroup, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
+};
 use bevy::shader::ShaderRef;
+
+mod textures;
+
+#[cfg(test)]
+mod tests_textures;
 
 use super::lot::Lot;
 use crate::world::Reading;
@@ -23,19 +34,71 @@ const SHADER: &str = "embedded://abstractions/home/hull.wesl";
 /// The material of the base: the standard material, its fragment stage drawing each finish.
 pub type HullMaterial = ExtendedMaterial<StandardMaterial, Hull>;
 
+/// Mean linear colour, repeat size and active flag passed to the hull shader for textured finishes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ShaderType)]
+pub struct HullLayers {
+    /// Mean linear colour in `xyz` and repeat size in metres in `w` for Clad, Metal, Grate, Deck.
+    pub means: [Vec4; 4],
+    /// Active flag: `x > 0.5` once the texture arrays are bound, `0.0` in procedural mode.
+    pub live: Vec4,
+}
+
+/// Pipeline specialization key for [`Hull`], enabling `HOME_TEXTURES` only when textures are bound.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub struct HullKey {
+    /// True when both texture arrays are bound and active.
+    pub textured: bool,
+}
+
+impl From<&Hull> for HullKey {
+    /// Derives the specialization key from whether `hull` carries active texture arrays.
+    fn from(hull: &Hull) -> Self {
+        Self {
+            textured: hull.albedo.is_some() && hull.pack.is_some() && hull.layers.live.x > 0.5,
+        }
+    }
+}
+
 /// What the hull shader adds to the standard material.
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, Default)]
+#[bind_group_data(HullKey)]
 pub struct Hull {
     /// The linear colour of the dust in `xyz`, the bare ground of the planet at the base, and its strength
     /// in `w`, from 0 for none to 1.
     #[uniform(100)]
     pub dust: Vec4,
+    /// PBR albedo array for Clad (0), Metal (1), Grate (2), Deck (3), in sRGB.
+    #[texture(101, dimension = "2d_array")]
+    #[sampler(102)]
+    pub albedo: Option<Handle<Image>>,
+    /// PBR pack array (tangent normal RG, roughness B, height/AO A), linear.
+    #[texture(103, dimension = "2d_array")]
+    pub pack: Option<Handle<Image>>,
+    /// Mean linear colour, repeat size and active flag for each textured layer.
+    #[uniform(104)]
+    pub layers: HullLayers,
 }
 
 impl MaterialExtension for Hull {
     /// Points at the shader that draws the finishes.
     fn fragment_shader() -> ShaderRef {
         SHADER.into()
+    }
+
+    /// Enables `HOME_TEXTURES` on the fragment stage when texture arrays are bound.
+    fn specialize(
+        _pipeline: &MaterialExtensionPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        key: MaterialExtensionKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        if key.bind_group_data.textured
+            && let Some(fragment) = descriptor.fragment.as_mut()
+        {
+            fragment.shader_defs.push("HOME_TEXTURES".into());
+        }
+        Ok(())
     }
 }
 
@@ -52,7 +115,7 @@ pub fn hull(dust: Vec4) -> HullMaterial {
             opaque_render_method: OpaqueRendererMethod::Forward,
             ..default()
         },
-        extension: Hull { dust },
+        extension: Hull { dust, ..default() },
     }
 }
 
@@ -67,8 +130,9 @@ pub fn dust(lot: &Lot) -> Vec4 {
     Vec4::new(linear.red, linear.green, linear.blue, 1.0)
 }
 
-/// Embeds the hull shader and registers the material of the base.
+/// Embeds the hull shader and registers the material of the base and its optional textures.
 pub fn plugin(app: &mut App) {
     embedded_asset!(app, "hull.wesl");
     app.add_plugins(MaterialPlugin::<HullMaterial>::default());
+    textures::plugin(app);
 }

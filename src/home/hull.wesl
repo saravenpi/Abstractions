@@ -25,6 +25,7 @@ import bevy_pbr::render::pbr_functions::visibility_range_dither;
 const FINISHES: u32 = 11u;
 const CLAD: u32 = 0u;
 const PAINT: u32 = 1u;
+const ANODISED: u32 = 2u;
 const GRATE: u32 = 3u;
 const DECK: u32 = 4u;
 const CELL: u32 = 5u;
@@ -54,7 +55,37 @@ struct Hull {
     dust: vec4<f32>,
 }
 
+struct HullLayers {
+    means: array<vec4<f32>, 4>,
+    live: vec4<f32>,
+}
+
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var<uniform> hull: Hull;
+@if(HOME_TEXTURES)
+@group(constants::MATERIAL_BIND_GROUP) @binding(101) var albedo_array: texture_2d_array<f32>;
+@if(HOME_TEXTURES)
+@group(constants::MATERIAL_BIND_GROUP) @binding(102) var hull_sampler: sampler;
+@if(HOME_TEXTURES)
+@group(constants::MATERIAL_BIND_GROUP) @binding(103) var pack_array: texture_2d_array<f32>;
+@if(HOME_TEXTURES)
+@group(constants::MATERIAL_BIND_GROUP) @binding(104) var<uniform> layers: HullLayers;
+
+@if(HOME_TEXTURES)
+fn layer_of(kind: u32) -> i32 {
+    if (kind == CLAD) {
+        return 0;
+    }
+    if (kind == ANODISED) {
+        return 1;
+    }
+    if (kind == GRATE) {
+        return 2;
+    }
+    if (kind == DECK) {
+        return 3;
+    }
+    return -1;
+}
 
 // What a pattern gives a fragment: a factor on its colour, the height of its relief in metres, and a
 // change of its roughness.
@@ -171,6 +202,10 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
     let blur = max(length(fwidth(uv)), 1.0e-5);
     let dpx = dpdx(in.world_position.xyz);
     let dpy = dpdy(in.world_position.xyz);
+    @if(HOME_TEXTURES)
+    let duv_dx = dpdx(uv);
+    @if(HOME_TEXTURES)
+    let duv_dy = dpdy(uv);
     @if(VISIBILITY_RANGE_DITHER)
     visibility_range_dither(in.position, in.visibility_range_dither);
     @if(VERTEX_COLORS) {
@@ -188,6 +223,38 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
     var base = pbr_input.material.base_color.rgb * here.shade * grain(uv, blur);
     var rough = rough_of[kind] + here.rough;
     var metal = metal_of[kind];
+    @if(HOME_TEXTURES) {
+        let layer = layer_of(kind);
+        if (layer >= 0 && layers.live.x > 0.5) {
+            let tile = max(layers.means[layer].w, 1.0e-3);
+            let tex_uv = uv / tile;
+            let tex_dx = duv_dx / tile;
+            let tex_dy = duv_dy / tile;
+            let tex_albedo = textureSampleGrad(albedo_array, hull_sampler, tex_uv, layer, tex_dx, tex_dy).rgb;
+            let tex_pack = textureSampleGrad(pack_array, hull_sampler, tex_uv, layer, tex_dx, tex_dy);
+            let mean = max(layers.means[layer].rgb, vec3<f32>(0.002));
+            let detail = clamp(tex_albedo / mean, vec3<f32>(0.4), vec3<f32>(2.2));
+            base = base * detail;
+            rough = mix(rough_of[kind], tex_pack.b, 0.75) + here.rough;
+            let xy = tex_pack.rg * 2.0 - vec2<f32>(1.0);
+            let nz = sqrt(max(1.0 - dot(xy, xy), 0.001));
+            let n_base = pbr_input.N;
+            let r1_tex = cross(dpy, n_base);
+            let r2_tex = cross(n_base, dpx);
+            let det_tex = dot(dpx, r1_tex);
+            if (abs(det_tex) > 1.0e-12) {
+                let t_raw = r1_tex * duv_dx.x + r2_tex * duv_dy.x;
+                let b_raw = r1_tex * duv_dx.y + r2_tex * duv_dy.y;
+                let norm_len = max(dot(t_raw, t_raw), dot(b_raw, b_raw));
+                if (norm_len > 1.0e-12) {
+                    let s = sign(det_tex) * inverseSqrt(norm_len);
+                    let tex_n = normalize((t_raw * s) * xy.x + (b_raw * s) * xy.y + n_base * nz);
+                    pbr_input.N = tex_n;
+                    pbr_input.clearcoat_N = tex_n;
+                }
+            }
+        }
+    }
     let wears = edge && (kind == CLAD || kind == PAINT || kind == GRATE);
     let worn = select(0.0, smoothstep(1.0 - WEAR_MOST, 1.05 - WEAR_MOST, noise(uv * WEAR_CELLS)), wears);
     base = mix(base, BARE, worn);

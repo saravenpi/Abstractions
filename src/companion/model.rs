@@ -1,118 +1,92 @@
 //! Optional `.glb` PBR override loader for the companion drone (`assets/models/companion.glb`).
 //!
-//! When `models/companion.glb` exists on disk, `Body` (or the first mesh in the file) and
-//! optional `Hand` and `Screen` nodes swap into [`Shapes`], preserving the live animated
-//! `Display::face` screen material, antenna tip and thruster glow.
+//! When `models/companion.glb` exists on disk, its full multi-material scene attaches under each
+//! companion [`Head`] and replaces the procedural body shell while preserving the live animated
+//! `Display::face` screen, antenna tip and thruster glow.
 
-use bevy::asset::LoadState;
-use bevy::ecs::system::SystemParam;
-use bevy::gltf::Gltf;
+use bevy::asset::RenderAssetUsages;
+use bevy::gltf::GltfAssetLabel;
+use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
+use bevy::world_serialization::WorldAssetRoot;
 
+use super::motion::Head;
 use super::shapes::Shapes;
-use crate::skin::{
-    GltfStores, HandleSwaps, asset_exists, first_mesh, gltf_ready, into_standard_material,
-    resolve_named_part, rewrite_mats, rewrite_meshes,
-};
+use crate::skin::{asset_exists, gltf_ready, rewrite_meshes};
 
 /// Asset-relative path to the optional companion override model.
 const PATH: &str = "models/companion.glb";
 
-/// Handle to the pending `companion.glb` glTF asset.
-#[derive(Resource, Debug)]
-struct CompanionModel(Handle<Gltf>);
-
-/// Spawned companion mesh/material queries and material store updated once `companion.glb` loads.
-#[derive(SystemParam)]
-pub struct CompanionStores<'w, 's> {
-    /// Asset server, used to check load failure.
-    server: Res<'w, AssetServer>,
-    /// Standard material assets.
-    materials: ResMut<'w, Assets<StandardMaterial>>,
-    /// Spawned mesh handles in the world.
-    mesh_3d: Query<'w, 's, &'static mut Mesh3d>,
-    /// Spawned material handles in the world.
-    mat_3d: Query<'w, 's, &'static mut MeshMaterial3d<StandardMaterial>>,
+/// Marks that `models/companion.glb` exists on disk and its procedural body shell is blanked.
+#[derive(Resource, Debug, Default)]
+struct CompanionScene {
+    /// Whether the procedural body shell in [`Shapes`] has already been blanked.
+    blanked: bool,
 }
+
+/// Marker placed on a companion [`Head`] once the `.glb` chassis scene has been attached.
+#[derive(Component, Debug)]
+struct Attached;
 
 /// Registers the companion `.glb` override systems when glTF asset stores exist.
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(Startup, load_model.run_if(gltf_ready))
+    app.add_systems(Startup, detect_model.run_if(gltf_ready))
         .add_systems(
             Update,
-            apply_model.run_if(
-                resource_exists::<CompanionModel>
-                    .and_then(resource_exists::<Shapes>)
-                    .and_then(gltf_ready)
-                    .and_then(resource_exists::<Assets<StandardMaterial>>),
+            (
+                blank_shell.run_if(
+                    resource_exists::<CompanionScene>
+                        .and_then(resource_exists::<Shapes>)
+                        .and_then(resource_exists::<Assets<Mesh>>),
+                ),
+                attach_scene
+                    .run_if(resource_exists::<CompanionScene>.and_then(any_with_component::<Head>)),
             ),
         );
 }
 
-/// Starts loading `models/companion.glb` at startup if the file exists on disk.
-fn load_model(mut commands: Commands, server: Res<AssetServer>) {
-    if !asset_exists(PATH) {
-        return;
+/// Enables the companion `.glb` override if `assets/models/companion.glb` exists on disk.
+fn detect_model(mut commands: Commands) {
+    if asset_exists(PATH) {
+        commands.insert_resource(CompanionScene::default());
     }
-    commands.insert_resource(CompanionModel(server.load(PATH)));
 }
 
-/// Swaps `Body` (or first mesh), optional `Hand` and optional `Screen` meshes into `shapes`.
-fn swap_shapes(
-    gltf: &Gltf,
-    gltf_stores: &GltfStores,
-    shapes: &mut Shapes,
-    materials: &mut Assets<StandardMaterial>,
-) -> HandleSwaps {
-    let mut swaps = HandleSwaps::default();
-    if let Some((mesh, gltf_mat)) =
-        resolve_named_part(gltf, &gltf_stores.nodes, &gltf_stores.meshes, "Body")
-            .or_else(|| first_mesh(gltf, &gltf_stores.meshes))
-    {
-        swaps.meshes.push((shapes.body[0].clone(), mesh.clone()));
-        swaps.meshes.push((shapes.body[1].clone(), mesh.clone()));
-        shapes.body = [mesh.clone(), mesh];
-        if let Some(mat) = gltf_mat
-            .as_ref()
-            .and_then(|h| into_standard_material(h, &gltf_stores.materials, materials))
-        {
-            swaps.mats.push((shapes.shell.clone(), mat.clone()));
-            shapes.shell = mat;
-        }
-    }
-    if let Some((mesh, _)) =
-        resolve_named_part(gltf, &gltf_stores.nodes, &gltf_stores.meshes, "Hand")
-    {
-        swaps.meshes.push((shapes.hand[0].clone(), mesh.clone()));
-        swaps.meshes.push((shapes.hand[1].clone(), mesh.clone()));
-        shapes.hand = [mesh.clone(), mesh];
-    }
-    if let Some((mesh, _)) =
-        resolve_named_part(gltf, &gltf_stores.nodes, &gltf_stores.meshes, "Screen")
-    {
-        swaps.meshes.push((shapes.screen.clone(), mesh.clone()));
-        shapes.screen = mesh;
-    }
-    swaps
-}
-
-/// Applies `models/companion.glb` to [`Shapes`] and spawned companions once loaded, then cleans up.
-fn apply_model(
-    mut commands: Commands,
-    model: Res<CompanionModel>,
+/// Blanks the procedural body shell meshes once so only the `.glb` chassis renders.
+fn blank_shell(
+    mut state: ResMut<CompanionScene>,
     mut shapes: ResMut<Shapes>,
-    gltf: GltfStores,
-    mut stores: CompanionStores,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut mesh_3d: Query<&mut Mesh3d>,
 ) {
-    if matches!(stores.server.load_state(&model.0), LoadState::Failed(_)) {
-        commands.remove_resource::<CompanionModel>();
+    if state.blanked {
         return;
     }
-    let Some(loaded) = gltf.files.get(&model.0) else {
-        return;
-    };
-    let swaps = swap_shapes(loaded, &gltf, &mut shapes, &mut stores.materials);
-    rewrite_meshes(&swaps.meshes, &mut stores.mesh_3d);
-    rewrite_mats(&swaps.mats, &mut stores.mat_3d);
-    commands.remove_resource::<CompanionModel>();
+    state.blanked = true;
+    let blank = meshes.add(Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    ));
+    let swaps = [
+        (shapes.body[0].clone(), blank.clone()),
+        (shapes.body[1].clone(), blank.clone()),
+    ];
+    shapes.body = [blank.clone(), blank];
+    rewrite_meshes(&swaps, &mut mesh_3d);
+}
+
+/// Attaches the full multi-material `models/companion.glb` scene under every new companion head.
+fn attach_scene(
+    mut commands: Commands,
+    server: Res<AssetServer>,
+    heads: Query<Entity, (With<Head>, Without<Attached>)>,
+) {
+    for head in &heads {
+        let scene = server.load(GltfAssetLabel::Scene(0).from_asset(PATH));
+        commands.entity(head).insert(Attached).with_child((
+            WorldAssetRoot(scene),
+            Transform::default(),
+            Visibility::default(),
+        ));
+    }
 }

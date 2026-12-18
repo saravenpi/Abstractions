@@ -1,64 +1,62 @@
-//! The rest corner of the repair bay, by the front wall: the couch the robot rests and charges on with a
-//! folded blanket, the charging panel, a shelf of keepsakes over it, a side table with a reading lamp, a
-//! rug and a potted plant.
+//! The crew sleep berth and EVA stowage rack in the front corner of the repair bay: a bolted metal
+//! bunk frame with a dark thermal mat, a wall-mounted life-support and charging manifold, an overhead
+//! stowage rail, and floor mount pads for an oxygen cylinder and crew lock bag.
 
 use bevy::prelude::*;
 
 use super::{Piece, furnish};
 use crate::home::draft::Draft;
 use crate::home::glow::Glow;
-use crate::home::paint::{CLOTH, CRATE, DARK, HATCH, LEAF, PANEL, SEAT, SOIL, TRIM};
+use crate::home::paint::{BEVEL, CABLE, CRATE, DARK, FLOOR, PANEL, TRIM};
 
-/// The couch, its cushion, pillow and folded blanket, the charging panel on the wall, the side table,
-/// the shelf over the couch with what it keeps, and the rug before the couch.
-const REST: [Piece; 11] = [
-    ([5.75, 0.0, 2.2], [6.75, 0.42, 4.2], DARK),
-    ([5.8, 0.42, 2.25], [6.7, 0.54, 4.15], SEAT),
-    ([5.9, 0.54, 3.7], [6.6, 0.64, 4.1], HATCH),
-    ([5.85, 0.54, 2.3], [6.65, 0.6, 2.9], CLOTH),
-    ([5.8, 0.75, 4.17], [6.7, 1.7, 4.25], PANEL),
-    ([5.2, 0.0, 3.6], [5.65, 0.5, 4.15], TRIM),
-    ([6.45, 1.85, 2.3], [6.75, 1.89, 3.6], TRIM),
-    ([6.5, 1.89, 2.4], [6.7, 2.1, 2.55], CRATE),
-    ([6.5, 1.89, 2.6], [6.7, 2.05, 2.7], CLOTH),
-    ([6.52, 1.89, 3.1], [6.68, 1.99, 3.4], HATCH),
-    ([4.6, 0.0, 2.4], [5.6, 0.008, 3.9], CLOTH),
+/// The bolted sleep bunk, life-support manifold, overhead stowage rail, floor stowage deck plate,
+/// and mount pads for the crew lock bag and oxygen cylinder.
+const BERTH: [Piece; 14] = [
+    ([5.75, 0.0, 4.14], [6.75, 0.44, 4.2], TRIM),
+    ([5.75, 0.0, 2.2], [6.75, 0.44, 2.26], TRIM),
+    ([5.75, 0.36, 2.26], [6.75, 0.44, 4.14], DARK),
+    ([5.82, 0.44, 2.28], [6.7, 0.52, 4.12], CABLE),
+    ([5.9, 0.52, 3.74], [6.62, 0.58, 4.1], DARK),
+    ([5.78, 0.72, 4.15], [6.7, 1.72, 4.25], BEVEL),
+    ([5.86, 0.86, 4.12], [6.46, 1.56, 4.15], PANEL),
+    ([6.42, 1.82, 2.25], [6.75, 1.88, 3.65], TRIM),
+    ([6.46, 1.88, 2.35], [6.7, 2.12, 2.85], CRATE),
+    ([6.48, 1.88, 3.0], [6.7, 2.04, 3.45], DARK),
+    ([4.65, 0.0, 2.35], [5.55, 0.02, 3.45], FLOOR),
+    ([5.18, 0.0, 3.55], [5.68, 0.04, 4.15], TRIM),
+    ([4.65, 0.0, 3.62], [5.1, 0.04, 4.08], TRIM),
+    ([4.66, 0.04, 3.96], [4.78, 0.88, 4.08], DARK),
 ];
 
-/// Where the plant stands on the floor, right and back of the centre of the habitat, and the radius
-/// and height in metres of its pot.
-const PLANT: (Vec2, f32, f32) = (Vec2::new(4.75, 3.92), 0.16, 0.32);
+/// Thin steel rails, brackets, oxygen clamp and feed line, with the manifold status strip.
+const RAILS: [([f32; 3], [f32; 3], f32, crate::home::paint::Paint); 9] = [
+    ([5.78, 0.56, 2.35], [5.78, 0.56, 3.65], 0.018, TRIM),
+    ([6.58, 0.44, 4.12], [6.58, 1.66, 4.12], 0.02, TRIM),
+    ([6.72, 1.66, 2.4], [6.46, 1.82, 2.4], 0.02, DARK),
+    ([6.72, 1.66, 3.5], [6.46, 1.82, 3.5], 0.02, DARK),
+    ([4.78, 0.72, 3.74], [5.02, 0.72, 3.74], 0.016, TRIM),
+    ([5.02, 0.72, 3.74], [5.02, 0.72, 3.98], 0.016, TRIM),
+    ([5.02, 0.72, 3.98], [4.78, 0.72, 3.98], 0.016, TRIM),
+    ([5.2, 0.06, 3.58], [5.2, 0.06, 4.12], 0.015, DARK),
+    ([5.66, 0.06, 3.58], [5.66, 0.06, 4.12], 0.015, DARK),
+];
 
-/// Adds the reading lamp on the side table: its stem and its lit shade.
-fn lamp(draft: &mut Draft) {
-    let foot = Vec3::new(5.42, 0.5, 3.88);
-    draft.furnish(|soup| soup.beam(foot, foot + Vec3::Y * 0.4, 0.015, DARK));
+/// Adds the retention rails, life-support pipe, shelf brackets and manifold indicator strip.
+fn hardware(draft: &mut Draft) {
+    draft.furnish(|soup| {
+        for (from, to, half, rgb) in RAILS {
+            soup.beam(Vec3::from(from), Vec3::from(to), half, rgb);
+        }
+    });
     draft.light(
         Glow::Dock,
-        foot + Vec3::new(-0.09, 0.4, -0.09),
-        foot + Vec3::new(0.09, 0.5, 0.09),
+        Vec3::new(5.92, 1.44, 4.1),
+        Vec3::new(6.4, 1.49, 4.12),
     );
 }
 
-/// Adds the potted plant: the pot, its soil and five leaves that fan out of it.
-fn plant(draft: &mut Draft) {
-    let (at, radius, height) = PLANT;
-    let foot = Vec3::new(at.x, 0.0, at.y);
-    let top = foot + Vec3::Y * height;
-    draft.furnish(|soup| {
-        soup.drum(foot, radius, height, TRIM);
-        soup.drum(top, radius * 0.85, 0.01, SOIL);
-        for k in 0..5 {
-            let way = Vec2::from_angle(k as f32 * 1.256);
-            let tip = top + Vec3::new(way.x * 0.22, 0.35 + 0.05 * k as f32, way.y * 0.22);
-            soup.beam(top, tip, 0.03, LEAF);
-        }
-    });
-}
-
-/// Draws the rest corner.
+/// Draws the expedition sleep berth and EVA stowage corner.
 pub fn build(draft: &mut Draft) {
-    furnish(draft, &REST);
-    lamp(draft);
-    plant(draft);
+    furnish(draft, &BERTH);
+    hardware(draft);
 }

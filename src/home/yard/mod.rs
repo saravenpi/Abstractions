@@ -10,6 +10,7 @@ mod tanks;
 use bevy::prelude::*;
 
 use super::draft::Draft;
+use super::lot::Lot;
 use super::paint::Paint;
 use super::tune::Spot;
 
@@ -28,6 +29,11 @@ pub fn plinth(draft: &mut Draft, spot: Spot, half: Vec2, rgb: Paint) {
         Vec3::new(half.x, 0.0, half.y),
         rgb,
     );
+}
+
+/// Returns the base-frame position of the top of the comms mast on `lot`.
+pub fn mast_top(lot: &Lot) -> Vec3 {
+    mast::top(lot)
 }
 
 /// Draws everything that stands in the yard.

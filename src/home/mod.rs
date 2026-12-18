@@ -22,11 +22,13 @@ mod habitat;
 mod hull;
 mod lights;
 mod lot;
+mod models;
 mod pad;
 mod paint;
 mod parts;
 mod path;
 mod plan;
+mod props;
 mod rise;
 mod rooms;
 mod shapes;
@@ -63,6 +65,8 @@ mod tests_home;
 mod tests_live;
 #[cfg(test)]
 mod tests_look;
+#[cfg(test)]
+mod tests_models;
 #[cfg(test)]
 mod tests_pane;
 #[cfg(test)]
@@ -153,6 +157,9 @@ fn systems(app: &mut App) {
             )
                 .chain()
                 .run_if(raised),
+            models::fit_props.run_if(
+                any_with_component::<models::FitProp>.and_then(resource_exists::<Assets<Mesh>>),
+            ),
             (
                 far::raise.run_if(resource_exists::<Base>),
                 far::shine.run_if(any_with_component::<far::Dot>),

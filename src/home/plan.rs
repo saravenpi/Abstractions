@@ -11,7 +11,7 @@ use super::glow::{GLOWS, Glow};
 use super::lot::Lot;
 use super::paint::{DARK, HATCH, HAZARD};
 use super::soup::Soup;
-use super::{habitat, hull, pad, path, station, yard};
+use super::{habitat, hull, models, pad, path, station, yard};
 
 /// The base, built once for a world: all in the frame of the base.
 pub struct Plan {
@@ -35,6 +35,8 @@ pub struct Plan {
     pub fittings: [Fitting; 2],
     /// Pose of the habitat in the frame of the base.
     pub habitat: Affine3A,
+    /// Base-frame transforms for optional glTF props matching [`models::PROPS`].
+    pub props: Vec<Transform>,
     /// The colour and the strength of the dust of the ground on the base, see [`hull::dust`].
     pub dust: Vec4,
 }
@@ -91,6 +93,7 @@ pub fn plan(lot: &Lot) -> Plan {
         hinge: Hinge::on(pose),
         fittings: habitat::fittings(),
         habitat: pose,
+        props: models::resolve_poses(pose, lot, yard::mast_top(lot)),
         dust: hull::dust(lot),
     }
 }

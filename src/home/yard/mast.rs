@@ -98,6 +98,14 @@ fn beacon(draft: &mut Draft) {
     draft.lamp(Glow::Beacon, Vec3::Y * (top + 0.13));
 }
 
+/// Returns the base-frame position of the top of the comms mast on `lot`.
+pub fn top(lot: &crate::home::lot::Lot) -> Vec3 {
+    let corners =
+        [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, z)| Vec2::new(x, z) * 0.9);
+    lot.stand(Spot { at: AT, yaw: 0.0 }, &corners, super::SET.0)
+        .transform_point3(Vec3::Y * HEIGHTS.0)
+}
+
 /// Draws the mast on its plinth, and the cables from its cabinet to the west wall of the habitat.
 pub fn build(draft: &mut Draft) {
     plinth(draft, Spot { at: AT, yaw: 0.0 }, Vec2::splat(0.9), DECK);

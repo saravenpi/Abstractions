@@ -47,6 +47,8 @@ pub struct Kit {
     pub fittings: [(Fixture, Handle<Mesh>, Aabb); 2],
     /// Pose of the habitat in the frame of the base.
     pub habitat: Transform,
+    /// Base-frame transforms for optional glTF props matching [`super::models::PROPS`].
+    pub props: Vec<Transform>,
 }
 
 /// What is being worked out for the base of this world.
@@ -119,6 +121,7 @@ impl Stock<'_> {
                 (fitting.kind, mesh, Aabb::from_min_max(lo, hi))
             }),
             habitat: Transform::from_matrix(Mat4::from(plan.habitat)),
+            props: plan.props,
         }
     }
 }

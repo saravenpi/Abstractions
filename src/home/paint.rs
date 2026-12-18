@@ -122,12 +122,9 @@ pub const LEAF: Paint = Paint::new([0.3, 0.5, 0.24], Finish::Plant);
 /// Dark brown of the soil of the planters.
 pub const SOIL: Paint = Paint::new([0.28, 0.2, 0.14], Finish::Soil);
 
-/// Muted blue grey of the blankets and the rugs.
-pub const CLOTH: Paint = Paint::new([0.38, 0.42, 0.48], Finish::Fabric);
-
 /// Every paint of the base, for the tests of their ranges.
 #[cfg(test)]
-pub const ALL: [Paint; 20] = [
+pub const ALL: [Paint; 19] = [
     HULL, BEVEL, TRIM, HATCH, DARK, CABLE, PANEL, CRATE, DECK, MARK, EDGE, FLOOR, SOLAR, TANK,
-    HAZARD, SEAT, WOOD, LEAF, SOIL, CLOTH,
+    HAZARD, SEAT, WOOD, LEAF, SOIL,
 ];

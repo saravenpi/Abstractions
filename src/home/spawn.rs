@@ -10,6 +10,7 @@ use super::block::Block;
 use super::door::{Barrier, LEAF, Leaf, OPENING};
 use super::fixture::Fixture;
 use super::glow::Glow;
+use super::models::{self, ModelLoader};
 use super::tune::SIGHT;
 use super::works::{Kit, Works};
 use crate::render::Silhouette;
@@ -135,16 +136,11 @@ fn doorway(root: &mut ChildSpawnerCommands, kit: &Kit) {
     root.spawn((Barrier, Collider::cuboid(LEAF.x, LEAF.y, LEAF.z), shut));
 }
 
-/// Spawns the meshes and the lights of `kit` as children of the root: the shell, the panes, the
-/// glows, the lamps outside, the door, and the furniture with the lamps of the rooms under it,
-/// hidden until the focus is near.
-fn dress(root: &mut ChildSpawnerCommands, kit: &Kit) {
+/// Spawns the meshes, lights and optional glTF props of `kit` as children of the root.
+fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, server: Option<&AssetServer>) {
     root.spawn((Mesh3d(kit.lit.clone()), MeshMaterial3d(kit.paint.clone())));
-    let panes = (
-        Mesh3d(kit.glass.0.clone()),
-        MeshMaterial3d(kit.glass.1.clone()),
-    );
-    root.spawn((panes, NotShadowCaster));
+    let glass = kit.glass.clone();
+    root.spawn((Mesh3d(glass.0), MeshMaterial3d(glass.1), NotShadowCaster));
     for (glow, (mesh, material)) in Glow::ALL.into_iter().zip(&kit.glows) {
         let part = (Mesh3d(mesh.clone()), MeshMaterial3d(material.clone()));
         root.spawn((glow, part, NotShadowCaster));
@@ -153,11 +149,12 @@ fn dress(root: &mut ChildSpawnerCommands, kit: &Kit) {
         root.spawn(lamp(*glow, *at));
     }
     doorway(root, kit);
-    let rooms = (
+    let inside = (
+        Inside,
         Mesh3d(kit.inside.clone()),
         MeshMaterial3d(kit.paint.clone()),
     );
-    root.spawn((Inside, rooms, Visibility::Hidden))
+    root.spawn((inside, Visibility::Hidden))
         .with_children(|rooms| {
             for (glow, at) in kit.lamps.iter().filter(|lamp| lamp.0.indoor()) {
                 rooms.spawn(lamp(*glow, *at));
@@ -166,6 +163,7 @@ fn dress(root: &mut ChildSpawnerCommands, kit: &Kit) {
                 let outline = Silhouette(mesh.clone());
                 rooms.spawn((*fixture, outline, *aim, kit.habitat, Visibility::Inherited));
             }
+            models::spawn_props(rooms, kit, server, true);
         });
 }
 
@@ -173,12 +171,13 @@ fn dress(root: &mut ChildSpawnerCommands, kit: &Kit) {
 /// despawns it when the focus leaves farther than it came or another planet is streamed.
 pub fn tend(
     mut commands: Commands,
-    base: Res<Base>,
-    works: Res<Works>,
+    (base, works): (Res<Base>, Res<Works>),
     sight: Sight,
     homes: Query<Entity, With<Home>>,
+    loader: ModelLoader,
 ) {
     let distance = sight.distance(&base, base.centre);
+    let server = loader.gltfs.as_ref().and(loader.server.as_deref());
     match (homes.iter().next(), distance, &works.kit) {
         (Some(home), far, _) if far.is_none_or(|d| d > SIGHT.1) => {
             commands.entity(home).despawn();
@@ -186,7 +185,10 @@ pub fn tend(
         (None, Some(near), Some(kit)) if near < SIGHT.0 => {
             if let Some((anchor, link)) = sight.link(&base) {
                 let root = root(&base, kit, &anchor, &link);
-                commands.spawn(root).with_children(|root| dress(root, kit));
+                commands.spawn(root).with_children(|root| {
+                    dress(root, kit, server);
+                    models::spawn_props(root, kit, server, false);
+                });
             }
         }
         _ => {}

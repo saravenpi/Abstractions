@@ -20,7 +20,7 @@
     {
       "name": "def_dial",
       "rotation": [
-        -1.0549484841249068e-7,
+        -1.0549484841249068e-07,
         2.011583948716545e-23,
         -2.504455601715049e-31,
         1
@@ -35,7 +35,7 @@
       "name": "def_bar",
       "rotation": [
         -0.7071065306663513,
-        -8.429368847373553e-8,
+        -8.429368847373553e-08,
         0.0005246920045465231,
         0.7071068286895752
       ],
@@ -86,7 +86,7 @@
       "name": "ctrl_bar",
       "rotation": [
         -0.7071064710617065,
-        -8.435542042661837e-8,
+        -8.435542042661837e-08,
         0.0005246920045465231,
         0.70710688829422
       ],
@@ -107,7 +107,7 @@
       ],
       "name": "ctrl_dial",
       "rotation": [
-        -1.0549484841249068e-7,
+        -1.0549484841249068e-07,
         2.011583948716545e-23,
         -2.504455601715049e-31,
         1
@@ -134,7 +134,7 @@
       "name": "tgt_bar",
       "rotation": [
         -0.7071064710617065,
-        -8.435542042661837e-8,
+        -8.435542042661837e-08,
         0.0005246920045465231,
         0.70710688829422
       ],
@@ -155,7 +155,7 @@
       ],
       "name": "tgt_dial",
       "rotation": [
-        -1.0549484841249068e-7,
+        -1.0549484841249068e-07,
         2.011583948716545e-23,
         -2.504455601715049e-31,
         1
@@ -327,19 +327,19 @@
   ],
   "images": [
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "bench_vice_01_nor_gl",
-      "uri": "textures/bench_vice_01_nor_gl_1k.jpg"
+      "uri": "textures/bench_vice_01_nor_gl_1k.png"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "bench_vice_01_diff",
-      "uri": "textures/bench_vice_01_diff_1k.jpg"
+      "uri": "textures/bench_vice_01_diff_1k.png"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "bench_vice_01_metal-bench_vice_01_rough",
-      "uri": "textures/bench_vice_01_arm_1k.jpg"
+      "uri": "textures/bench_vice_01_arm_1k.png"
     }
   ],
   "skins": [
@@ -373,7 +373,7 @@
       ],
       "min": [
         -0.10035783052444458,
-        0.00004147888103034347,
+        4.147888103034347e-05,
         -0.11142831295728683
       ],
       "type": "VEC3"

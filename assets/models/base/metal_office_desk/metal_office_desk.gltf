@@ -219,19 +219,19 @@
   ],
   "images": [
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "metal_office_desk_nor_gl",
-      "uri": "textures/metal_office_desk_nor_gl_1k.jpg"
+      "uri": "textures/metal_office_desk_nor_gl_1k.png"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "metal_office_desk_diff",
-      "uri": "textures/metal_office_desk_diff_1k.jpg"
+      "uri": "textures/metal_office_desk_diff_1k.png"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "metal_office_desk_metal-metal_office_desk_rough",
-      "uri": "textures/metal_office_desk_arm_1k.jpg"
+      "uri": "textures/metal_office_desk_arm_1k.png"
     }
   ],
   "accessors": [

@@ -279,7 +279,14 @@ fn afar(in: PbrInput, n: vec3<f32>, facing: f32, limb: f32, ember: vec3<f32>) ->
     let here = light_at(place, dot(n, l), 0.0);
     let direct = here.sun * (sun_response(in, l) * (ring_shade(n, l) * eclipsed(n, l, body.light.w) * place.air.z));
     let around = sky_response(in) * here.sky * place.air.z;
-    return veiled((direct + around) * limb * view.exposure + ember, here.sun, facing);
+    var lit = veiled((direct + around) * limb * view.exposure + ember, here.sun, facing);
+    let luma = dot(lit, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let resolved = body.map.z;
+    if (resolved < 0.999 && luma > 0.95) {
+        let cap = 0.95 + (luma - 0.95) / (1.0 + (luma - 0.95) * 4.0);
+        lit = lit * mix(cap / luma, 1.0, resolved);
+    }
+    return lit;
 }
 
 // The light of the planet under the camera: the light of its ground and the air between it and the

@@ -69,6 +69,12 @@ impl Material for CloudMaterial {
         AlphaMode::Blend
     }
 
+    /// Sorts planetary cloud shells before foreground transparent effects such as ship exhaust
+    /// plumes, even when pitching up places the planet centre behind the camera.
+    fn depth_bias(&self) -> f32 {
+        -1.0e8
+    }
+
     /// The shell stays out of the depth prepass: translucent clouds blend without prepass masking.
     fn enable_prepass() -> bool {
         false

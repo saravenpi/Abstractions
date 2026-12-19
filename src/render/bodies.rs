@@ -99,10 +99,8 @@ pub fn angle(radius: f64, distance: f64) -> f32 {
     (radius / distance.max(1.0e-9)) as f32
 }
 
-/// Returns the star of the current system ready to be placed: a disc of its true angular size,
-/// which shrinks as the camera leaves it but never under a steady dot of [`STAR_POINT`] while the
-/// camera is inside the system, so the sun stays in the sky of every planet and of the space
-/// between them, at any speed. Past the reach of the system the star field draws it.
+/// Returns the star of the current system: a disc of its true angular size, clamped to at least
+/// [`STAR_POINT`] while inside the system so it never vanishes; beyond that the star field draws it.
 fn star(scene: &Scene) -> Option<Orb> {
     let star = &scene.local.0.as_ref()?.system.star;
     let distance = scene.vantage.observer.eye.length();
@@ -142,9 +140,7 @@ impl Body {
         })
     }
 
-    /// Returns the radius in metres of what this body draws around `planet`, whose radius covers
-    /// `size` radians, and that radius over the radius of the planet, or nothing for the rings of
-    /// a planet without rings.
+    /// Returns the drawn radius in metres and scale factor over `planet.radius` for this body.
     fn reach(self, planet: &PlanetSpec, size: f32) -> Option<(f64, f32)> {
         match self {
             Body::Halo(_) => Some(halo_scale(planet, size)).map(|k| (planet.radius * k as f64, k)),
@@ -170,7 +166,8 @@ impl Body {
         match self {
             Body::Halo(_) => {
                 let airy = planet.atmosphere_height > 0.0 && Air::of(&planet.record).share() > 0.0;
-                airy && (!below || vantage.air <= 0.0)
+                airy && angle(planet.radius, away) >= light::DETAIL.0
+                    && (!below || vantage.air <= 0.0)
             }
             Body::Rings(_) => true,
             Body::Clouds(_) => !below || away > sky_from(planet.radius),

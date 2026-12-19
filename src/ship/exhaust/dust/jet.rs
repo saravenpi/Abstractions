@@ -5,18 +5,18 @@ use bevy::prelude::*;
 
 use super::super::Exhaust;
 use super::tune::{GRAZE, REACH};
-use crate::ship::mesh::{LIFT_AT, MODEL_ENGINES, MODEL_NOZZLE_Z};
+use crate::ship::mesh::{LIFT_AT, MODEL_NOZZLES};
 use crate::ship::tune::{LIFT_THRUST, MAIN_THRUST};
 use crate::space::Placed;
 
-/// Jets that can raise dust: the four lift nozzles, then the two main engines.
-pub const JETS: usize = 6;
+/// Jets that can raise dust: the four lift nozzles, then the three main engines.
+pub const JETS: usize = 7;
 
 /// Thrust in newtons of one lift nozzle at its full push: a quarter of [`LIFT_THRUST`], 66 kN.
 pub const NOZZLE: f32 = (LIFT_THRUST / 4.0) as f32;
 
-/// Thrust in newtons of one main engine at full throttle: half of [`MAIN_THRUST`], 146 kN.
-pub const ENGINE: f32 = (MAIN_THRUST / 2.0) as f32;
+/// Thrust in newtons of one main engine at full throttle: a third of [`MAIN_THRUST`], 97 kN.
+pub const ENGINE: f32 = (MAIN_THRUST / 3.0) as f32;
 
 /// One jet: where its exhaust leaves the nozzle, which way it flows and how hard it pushes.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -50,12 +50,14 @@ pub fn jets(placed: &Placed, exhaust: &Exhaust) -> [Jet; JETS] {
         along: down,
         push: NOZZLE * exhaust.lift,
     });
-    let tail = MODEL_ENGINES.map(|axis| Jet {
-        from: at(axis.extend(MODEL_NOZZLE_Z)),
+    let tail = MODEL_NOZZLES.map(|(point, _)| Jet {
+        from: at(point),
         along: back,
         push: ENGINE * exhaust.main,
     });
-    [belly[0], belly[1], belly[2], belly[3], tail[0], tail[1]]
+    [
+        belly[0], belly[1], belly[2], belly[3], tail[0], tail[1], tail[2],
+    ]
 }
 
 /// Returns the distance in metres along a jet of `push` newtons within which its flow still

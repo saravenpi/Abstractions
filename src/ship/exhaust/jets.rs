@@ -7,7 +7,7 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
 use super::tune::RCS_EXIT;
-use crate::ship::mesh::{LIFT, LIFT_AT, MODEL_ENGINES, MODEL_EXIT, MODEL_NOZZLE_Z, Port, ports};
+use crate::ship::mesh::{LIFT, LIFT_AT, MODEL_NOZZLES, Port, ports};
 
 /// The kinds of jet, in the order of the materials of a ship.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +39,8 @@ pub struct Jet {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Plume(pub Jet);
 
-/// Returns the twenty jets of a ship: the main engines, the lift nozzles, the attitude jets.
+/// Returns the twenty-one jets of a ship: the three main engines, the four lift nozzles, and the
+/// fourteen attitude jets.
 pub fn jets() -> Vec<Jet> {
     let jet = |kind, at, dir, exit| Jet {
         kind,
@@ -48,10 +49,7 @@ pub fn jets() -> Vec<Jet> {
         exit,
         port: None,
     };
-    let mains = MODEL_ENGINES.map(|e| {
-        let at = Vec3::new(e.x, e.y, MODEL_NOZZLE_Z);
-        jet(Kind::Main, at, Vec3::Z, MODEL_EXIT)
-    });
+    let mains = MODEL_NOZZLES.map(|(at, exit)| jet(Kind::Main, at, Vec3::Z, exit));
     let lifts = LIFT_AT.map(|at| jet(Kind::Lift, at, Vec3::NEG_Y, LIFT.1));
     let attitude = ports().map(|port| Jet {
         port: Some(port),

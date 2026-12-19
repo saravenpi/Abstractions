@@ -11,20 +11,24 @@ use super::tune::{BOOST_SHIMMER, GIMBAL_MAX, OFF, RCS_LENGTH, SCROLL};
 use crate::ship::flight::BOOST;
 use crate::ship::mesh::{LIFT, MODEL_EXIT};
 
+/// Returns the plume shape of a main engine nozzle of radius `exit`: the warp plume or the thrust
+/// plume, whichever is longer.
+fn main_shape(exit: f32, exhaust: &Exhaust) -> Shape {
+    let thrust = shape(exit, exhaust.main, exhaust.air);
+    let streak = warp(exit, exhaust.warp);
+    if streak.length > thrust.length {
+        streak
+    } else {
+        thrust
+    }
+}
+
 /// Returns the look of the plumes of `kind` of a ship: for a main engine the warp plume or the
 /// thrust plume, whichever is longer, for a lift nozzle its thrust plume, and for the attitude
 /// jets, which differ from port to port, only whether any of them fires.
 pub(super) fn look(kind: Kind, exhaust: &Exhaust) -> Shape {
     match kind {
-        Kind::Main => {
-            let thrust = shape(MODEL_EXIT, exhaust.main, exhaust.air);
-            let streak = warp(MODEL_EXIT, exhaust.warp);
-            if streak.length > thrust.length {
-                streak
-            } else {
-                thrust
-            }
-        }
+        Kind::Main => main_shape(MODEL_EXIT, exhaust),
         Kind::Lift => shape(LIFT.1, exhaust.lift, exhaust.air),
         Kind::Rcs => Shape {
             bright: f32::from(u8::from(exhaust.rcs.abs().max_element() > OFF)),
@@ -34,9 +38,12 @@ pub(super) fn look(kind: Kind, exhaust: &Exhaust) -> Shape {
     }
 }
 
-/// Returns the shape of the plume of `jet`: the look of its kind, except for an attitude jet,
-/// which is as long as the fire of its own port.
+/// Returns the shape of the plume of `jet`: main nozzles scale by their own exit radius, lift
+/// nozzles share [`look`], and attitude jets scale by their port fire.
 fn form(jet: &Jet, exhaust: &Exhaust) -> Shape {
+    if jet.kind == Kind::Main {
+        return main_shape(jet.exit, exhaust);
+    }
     let Some(port) = jet.port else {
         return look(jet.kind, exhaust);
     };

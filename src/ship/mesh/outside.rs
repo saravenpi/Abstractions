@@ -143,7 +143,7 @@ pub fn studs() -> Solid {
 
 /// Where the navigation lamps are: the middle of the housing at the top rear tip of each winglet,
 /// the left one first. The real lights of the lamps stand at the same points.
-pub const TIP_LAMPS: [Vec3; 2] = [Vec3::new(-5.1, 0.4, 0.7), Vec3::new(5.1, 0.4, 0.7)];
+pub const TIP_LAMPS: [Vec3; 2] = [Vec3::new(-5.13, -0.35, 0.65), Vec3::new(5.13, -0.35, 0.65)];
 
 /// Half size of the housing of a navigation lamp, in metres: a block 10 cm wide, 18 cm tall and
 /// 28 cm long that caps the top rear corner of the winglet. It stands proud of the faces of the
@@ -152,7 +152,7 @@ pub const TIP_LAMPS: [Vec3; 2] = [Vec3::new(-5.1, 0.4, 0.7), Vec3::new(5.1, 0.4,
 const TIP_LAMP: Vec3 = Vec3::new(0.05, 0.09, 0.14);
 
 /// Where the lens of the headlight is in the nose: its middle. The real light stands there.
-pub const HEAD_LAMP: Vec3 = Vec3::new(0.0, 0.35, -4.0);
+pub const HEAD_LAMP: Vec3 = Vec3::new(0.0, -0.4, -4.0);
 
 /// Returns the lights of the hull: the red lamp at the tip of the left winglet, the green one at
 /// the tip of the right winglet, and the white ones, the tail light and the lens of the

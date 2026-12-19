@@ -118,14 +118,14 @@ pub const PROPS: &[BaseProp] = &[
         PropSite::Inside,
         [4.88, 0.04, 3.85],
         0.0,
-        1.35,
+        0.3,
     ),
     prop(
         "models/base/oxygen_tank.glb",
         PropSite::YardGround,
         [15.5, 0.0, -24.5],
         0.0,
-        1.35,
+        0.3,
     ),
     prop(
         "models/base/tool_chest.glb",
@@ -154,13 +154,6 @@ pub const PROPS: &[BaseProp] = &[
         [0.55, 0.0, 4.85],
         22.0,
         0.35,
-    ),
-    prop(
-        "models/base/solar_panel.glb",
-        PropSite::YardGround,
-        [-10.5, 0.0, -10.0],
-        0.0,
-        1.8,
     ),
     prop(
         "models/base/hydroponics_facility.glb",

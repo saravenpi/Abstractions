@@ -119,7 +119,7 @@ fn the_rooms_keep_to_their_triangle_budget() {
     let rooms = count(&plan.inside) + count(&plan.glass) + count(&plan.leaf);
     eprintln!("{rooms} triangles in the rooms");
     assert!(
-        (4_000..ROOMS_BUDGET).contains(&rooms),
+        (2_000..ROOMS_BUDGET).contains(&rooms),
         "{rooms} triangles in the rooms"
     );
 }

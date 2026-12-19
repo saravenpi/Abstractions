@@ -35,7 +35,7 @@ pub use outline::hulls;
 pub use outside::{HEAD_LAMP, TIP_LAMPS};
 pub use ports::{LIFT, LIFT_AT, Port, ports};
 pub(in crate::ship) use smooth::build_mesh;
-pub use tail::{ENGINES, EXIT, NOZZLE_Z};
+pub use tail::{MODEL_ENGINES, MODEL_EXIT, MODEL_NOZZLE_Z};
 
 use super::cockpit::HINGE;
 use super::gear::{GEAR, STRUT};

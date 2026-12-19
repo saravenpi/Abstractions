@@ -1,5 +1,4 @@
-//! The lamps on posts along the path, lit at night, and the crates of supplies stacked on pallets
-//! by the habitat, the station and the tanks.
+//! The lamps on posts along the path, lit at night.
 
 use std::f32::consts::PI;
 
@@ -8,7 +7,7 @@ use bevy::prelude::*;
 use super::plinth;
 use crate::home::draft::Draft;
 use crate::home::glow::Glow;
-use crate::home::paint::{CRATE, DARK, DECK, HATCH, Paint, TRIM};
+use crate::home::paint::{DARK, DECK, TRIM};
 use crate::home::tune::Spot;
 
 /// Where each lamp post stands, with its arm turned over the path.
@@ -34,16 +33,6 @@ const POSTS: [Spot; 4] = [
 /// Height in metres of a lamp post, and the reach of its arm.
 const POST: (f32, f32) = (3.2, 0.5);
 
-/// Where each crate stands, east and south of the base centre, the length of its sides in metres, its
-/// colour and its turn in radians.
-const CRATES: [(Vec2, f32, Paint, f32); 5] = [
-    (Vec2::new(-4.0, 9.4), 0.9, CRATE, 0.0),
-    (Vec2::new(-4.0, 10.6), 0.7, HATCH, 0.2),
-    (Vec2::new(4.6, -5.4), 0.8, CRATE, 0.4),
-    (Vec2::new(1.4, -18.2), 0.7, TRIM, -0.3),
-    (Vec2::new(5.6, -2.6), 0.9, CRATE, 0.9),
-];
-
 /// Adds one lamp post at `spot`: the post, its arm, the head and the light under it.
 fn post(draft: &mut Draft, spot: Spot) {
     plinth(draft, spot, Vec2::splat(0.25), DECK);
@@ -65,30 +54,9 @@ fn post(draft: &mut Draft, spot: Spot) {
     draft.lamp(Glow::Post, Vec3::new(reach, top - 0.3, 0.0));
 }
 
-/// Adds one crate of side `size` on its pallet at `spot`, with a lid of trim.
-fn crate_on(draft: &mut Draft, spot: Spot, size: f32, rgb: Paint) {
-    let half = size * 0.5;
-    plinth(draft, spot, Vec2::splat(half + 0.08), DARK);
-    draft.deck(
-        Vec3::new(-half, 0.0, -half),
-        Vec3::new(half, size, half),
-        rgb,
-    );
-    draft.draw(|soup| {
-        soup.slab(
-            Vec3::new(-half - 0.02, size - 0.1, -half - 0.02),
-            Vec3::new(half + 0.02, size + 0.02, half + 0.02),
-            TRIM,
-        );
-    });
-}
-
-/// Draws the lamp posts and the crates.
+/// Draws the lamp posts.
 pub fn build(draft: &mut Draft) {
     for spot in POSTS {
         post(draft, spot);
-    }
-    for (at, size, rgb, yaw) in CRATES {
-        crate_on(draft, Spot { at, yaw }, size, rgb);
     }
 }

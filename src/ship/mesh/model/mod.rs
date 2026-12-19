@@ -119,7 +119,7 @@ fn apply_loaded(
         gltf,
         looks,
         &mut model.pending_images,
-        (&mut stores.meshes, &mut stores.materials, &mut swaps, hull),
+        (&mut stores.materials, &mut swaps, hull),
     );
     rewrite_meshes(&swaps.meshes, &mut stores.mesh_3d);
     rewrite_mats(&swaps.mats, &mut stores.mat_3d);

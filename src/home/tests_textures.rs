@@ -14,15 +14,7 @@ fn layer_index_maps_textured_finishes() {
     assert_eq!(layer_index(Finish::Metal), Some(1));
     assert_eq!(layer_index(Finish::Grate), Some(2));
     assert_eq!(layer_index(Finish::Deck), Some(3));
-    for finish in [
-        Finish::Paint,
-        Finish::Cell,
-        Finish::Rubber,
-        Finish::Fabric,
-        Finish::Wood,
-        Finish::Plant,
-        Finish::Soil,
-    ] {
+    for finish in [Finish::Paint, Finish::Cell, Finish::Rubber, Finish::Wood] {
         assert_eq!(
             layer_index(finish),
             None,

@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::jets::{Kind, jets};
-use crate::ship::mesh::{ENGINES, EXIT, LIFT, LIFT_AT, NOZZLE_Z, ports};
+use crate::ship::mesh::{LIFT, LIFT_AT, MODEL_ENGINES, MODEL_EXIT, MODEL_NOZZLE_Z, ports};
 
 /// A ship has two main nozzles at the tail, four lift nozzles and fourteen attitude ports.
 #[test]
@@ -16,11 +16,11 @@ fn a_ship_has_twenty_jets() {
         (2, 4, 14)
     );
     for jet in all.iter().filter(|jet| jet.kind == Kind::Main) {
-        assert_eq!(jet.at.z, NOZZLE_Z);
+        assert_eq!(jet.at.z, MODEL_NOZZLE_Z);
         assert_eq!(jet.dir, Vec3::Z);
-        assert_eq!(jet.exit, EXIT);
+        assert_eq!(jet.exit, MODEL_EXIT);
         assert!(
-            ENGINES
+            MODEL_ENGINES
                 .iter()
                 .any(|e| (e.x - jet.at.x).abs() < 1e-6 && (e.y - jet.at.y).abs() < 1e-6)
         );

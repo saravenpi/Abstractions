@@ -74,7 +74,7 @@ fn base_fits_its_budgets() {
         let rooms = count(&plan.inside) + count(&plan.glass) + count(&plan.leaf);
         let boxes = plan.blocks.len();
         eprintln!("seed {seed}: {boxes} boxes, {outside} triangles outside, {rooms} in the rooms");
-        assert!((8_000..36_000).contains(&outside) && (4_000..ROOMS_BUDGET).contains(&rooms));
+        assert!((8_000..36_000).contains(&outside) && (2_000..ROOMS_BUDGET).contains(&rooms));
         assert!(plan.glows.iter().all(|mesh| count(mesh) >= 12));
         assert!(boxes <= 500 && plan.lamps.len() == 11);
         assert_eq!(plan.lamps.iter().filter(|lamp| lamp.0.indoor()).count(), 4);

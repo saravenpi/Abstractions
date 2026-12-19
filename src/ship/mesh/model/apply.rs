@@ -109,12 +109,7 @@ fn apply_leg_and_far(
     stores: &GltfStores,
     looks: &mut Looks,
     pending: &mut Vec<Handle<Image>>,
-    (meshes, materials, swaps, hull): (
-        &mut Assets<Mesh>,
-        &mut Assets<StandardMaterial>,
-        &mut HandleSwaps,
-        bool,
-    ),
+    (materials, swaps, hull): (&mut Assets<StandardMaterial>, &mut HandleSwaps, bool),
 ) {
     if let Some(part) = resolve_named_part(gltf, &stores.nodes, &stores.meshes, "Far") {
         swap_part(
@@ -132,10 +127,6 @@ fn apply_leg_and_far(
     if let Some((mesh, _)) = resolve_named_part(gltf, &stores.nodes, &stores.meshes, "Leg") {
         swaps.meshes.push((looks.leg.clone(), mesh.clone()));
         looks.leg = mesh;
-    } else if hull {
-        let blank = meshes.add(empty_mesh());
-        swaps.meshes.push((looks.leg.clone(), blank.clone()));
-        looks.leg = blank;
     }
 }
 
@@ -162,20 +153,9 @@ pub(super) fn apply_extras(
     stores: &GltfStores,
     looks: &mut Looks,
     pending: &mut Vec<Handle<Image>>,
-    (meshes, materials, swaps, hull): (
-        &mut Assets<Mesh>,
-        &mut Assets<StandardMaterial>,
-        &mut HandleSwaps,
-        bool,
-    ),
+    (materials, swaps, hull): (&mut Assets<StandardMaterial>, &mut HandleSwaps, bool),
 ) {
-    apply_leg_and_far(
-        gltf,
-        stores,
-        looks,
-        pending,
-        (meshes, materials, swaps, hull),
-    );
+    apply_leg_and_far(gltf, stores, looks, pending, (materials, swaps, hull));
     let (glass, frame) = looks.cockpit.canopy.split_at_mut(1);
     for (name, slot) in [("Canopy", &mut frame[0]), ("CanopyGlass", &mut glass[0])] {
         let target = (&mut slot.0, &mut slot.1);

@@ -143,7 +143,7 @@ pub fn studs() -> Solid {
 
 /// Where the navigation lamps are: the middle of the housing at the top rear tip of each winglet,
 /// the left one first. The real lights of the lamps stand at the same points.
-pub const TIP_LAMPS: [Vec3; 2] = [Vec3::new(-3.2, 0.44, 2.66), Vec3::new(3.2, 0.44, 2.66)];
+pub const TIP_LAMPS: [Vec3; 2] = [Vec3::new(-5.1, 0.4, 0.7), Vec3::new(5.1, 0.4, 0.7)];
 
 /// Half size of the housing of a navigation lamp, in metres: a block 10 cm wide, 18 cm tall and
 /// 28 cm long that caps the top rear corner of the winglet. It stands proud of the faces of the
@@ -152,7 +152,7 @@ pub const TIP_LAMPS: [Vec3; 2] = [Vec3::new(-3.2, 0.44, 2.66), Vec3::new(3.2, 0.
 const TIP_LAMP: Vec3 = Vec3::new(0.05, 0.09, 0.14);
 
 /// Where the lens of the headlight is in the nose: its middle. The real light stands there.
-pub const HEAD_LAMP: Vec3 = Vec3::new(0.0, -0.3, -3.37);
+pub const HEAD_LAMP: Vec3 = Vec3::new(0.0, 0.35, -4.0);
 
 /// Returns the lights of the hull: the red lamp at the tip of the left winglet, the green one at
 /// the tip of the right winglet, and the white ones, the tail light and the lens of the
@@ -163,7 +163,7 @@ pub fn lamps() -> [Solid; 3] {
         lamp.slab(lo, hi);
         lamp
     };
-    let mut white = lamp(Vec3::new(-0.012, 1.9, 3.86), Vec3::new(0.012, 1.97, 3.98));
+    let mut white = lamp(Vec3::new(-0.012, 2.0, 3.86), Vec3::new(0.012, 2.07, 3.98));
     let lens = Vec3::new(0.05, 0.05, 0.05);
     white.merge(&lamp(HEAD_LAMP - lens, HEAD_LAMP + lens), Vec3::ZERO);
     let [red, green] = TIP_LAMPS.map(|at| lamp(at - TIP_LAMP, at + TIP_LAMP));

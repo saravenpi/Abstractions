@@ -1,12 +1,10 @@
 //! The habitat: the house of the robot. One level, three rooms behind real walls: the workshop bay where
-//! it crafts, the hall where it lives, with its console under the window to the pad, its galley, its table
-//! and its grow rack, and the repair bay where it wakes on the pad of the repair station and rests in the
-//! corner. Pipes, cables and guide lines on the floor run through all three. It stands level on a
-//! foundation that reaches the ground, with a porch and a ramp up to its sliding door.
+//! it crafts, the hall where it lives, with its console under the window to the pad, and the repair bay
+//! where it wakes on the pad of the repair station. Pipes, cables and guide lines on the floor run
+//! through all three. It stands level on a foundation that reaches the ground, with a porch and a
+//! ramp up to its sliding door.
 
-mod galley;
 mod hall;
-mod nook;
 mod porch;
 mod repair;
 mod roof;
@@ -110,8 +108,6 @@ pub fn build(draft: &mut Draft) {
     roof::build(draft);
     workshop::build(draft);
     hall::build(draft);
-    galley::build(draft);
     repair::build(draft);
-    nook::build(draft);
     services::build(draft);
 }

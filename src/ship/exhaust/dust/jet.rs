@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use super::super::Exhaust;
 use super::tune::{GRAZE, REACH};
-use crate::ship::mesh::{ENGINES, LIFT_AT, NOZZLE_Z};
+use crate::ship::mesh::{LIFT_AT, MODEL_ENGINES, MODEL_NOZZLE_Z};
 use crate::ship::tune::{LIFT_THRUST, MAIN_THRUST};
 use crate::space::Placed;
 
@@ -50,8 +50,8 @@ pub fn jets(placed: &Placed, exhaust: &Exhaust) -> [Jet; JETS] {
         along: down,
         push: NOZZLE * exhaust.lift,
     });
-    let tail = ENGINES.map(|axis| Jet {
-        from: at(axis.extend(NOZZLE_Z)),
+    let tail = MODEL_ENGINES.map(|axis| Jet {
+        from: at(axis.extend(MODEL_NOZZLE_Z)),
         along: back,
         push: ENGINE * exhaust.main,
     });

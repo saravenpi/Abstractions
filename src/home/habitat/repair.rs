@@ -1,6 +1,5 @@
 //! The repair bay, right of the hall: the repair station, a round pad on the floor under a gantry with
-//! two arms, where every robot wakes and is mended, the rack of spare parts, and the crates of parts
-//! under the window. The rest corner is in [`super::nook`].
+//! two arms, where every robot wakes and is mended.
 
 use bevy::prelude::*;
 
@@ -8,7 +7,7 @@ use super::{Piece, furnish};
 use crate::home::draft::Draft;
 use crate::home::fixture::{Fitting, Fixture};
 use crate::home::glow::Glow;
-use crate::home::paint::{CRATE, DARK, HATCH, HAZARD, HULL, PANEL, TRIM};
+use crate::home::paint::{DARK, HATCH, HAZARD, PANEL, TRIM};
 
 /// Where the robot stands in the cradle, right and back of the centre of the habitat: the middle of
 /// the round pad.
@@ -43,28 +42,6 @@ const STATION: [Piece; 6] = [
     ([4.9, 2.4, -2.0], [6.6, 2.6, -1.6], TRIM),
     ([5.1, 1.88, -1.9], [5.3, 2.0, -1.7], DARK),
     ([6.6, 0.9, -2.4], [6.75, 2.0, -1.2], PANEL),
-];
-
-/// The rack of spare parts against the back wall: its sides, its boards and the parts on them.
-const RACK: [Piece; 9] = [
-    ([3.7, 0.0, -4.25], [3.76, 1.9, -3.8], TRIM),
-    ([5.44, 0.0, -4.25], [5.5, 1.9, -3.8], TRIM),
-    ([3.76, 0.5, -4.25], [5.44, 0.56, -3.8], TRIM),
-    ([3.76, 1.1, -4.25], [5.44, 1.16, -3.8], TRIM),
-    ([3.76, 1.7, -4.25], [5.44, 1.76, -3.8], TRIM),
-    ([3.9, 0.56, -4.2], [4.5, 0.76, -3.9], HATCH),
-    ([4.7, 0.56, -4.2], [5.3, 0.9, -3.9], DARK),
-    ([3.9, 1.16, -4.2], [4.2, 1.5, -3.9], HULL),
-    ([4.5, 1.16, -4.15], [5.3, 1.28, -3.95], HATCH),
-];
-
-/// The crates of spare parts under the east window, clear of the gantry and of the way to the rest
-/// corner, and the lid of the open one.
-const CRATES: [Piece; 4] = [
-    ([6.15, 0.0, 0.0], [6.7, 0.5, 0.6], CRATE),
-    ([6.2, 0.5, 0.1], [6.6, 0.78, 0.5], HATCH),
-    ([6.15, 0.0, 0.7], [6.7, 0.45, 1.3], TRIM),
-    ([6.2, 0.45, 0.75], [6.65, 0.48, 1.25], DARK),
 ];
 
 /// Adds the round pad of the cradle: the hazard ring on the floor, the dark top inside it and the
@@ -135,8 +112,6 @@ pub fn fitting() -> Fitting {
 pub fn build(draft: &mut Draft) {
     pad(draft);
     furnish(draft, &STATION);
-    furnish(draft, &RACK);
-    furnish(draft, &CRATES);
     arms(draft);
     lights(draft);
 }

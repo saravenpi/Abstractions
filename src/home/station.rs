@@ -1,5 +1,5 @@
 //! The home station: the service canopy beside the landing pad. Under its roof of solar cells stand
-//! the charging dock of the robots, a tool cabinet, a hose reel for the tanks and a crate.
+//! the charging dock of the robots.
 
 #[cfg(test)]
 use bevy::math::Affine3A;
@@ -9,7 +9,7 @@ use super::draft::Draft;
 use super::glow::Glow;
 #[cfg(test)]
 use super::lot::Lot;
-use super::paint::{CRATE, DARK, HATCH, HAZARD, HULL, PANEL, SOLAR, TRIM};
+use super::paint::{DARK, HAZARD, HULL, PANEL, SOLAR, TRIM};
 use super::tune::STATION;
 
 /// Where the posts of the canopy stand, right and back of the centre of the station.
@@ -32,12 +32,6 @@ const BENCH: [Vec2; 4] = [
     Vec2::new(1.4, -1.25),
     Vec2::new(-1.5, -1.25),
 ];
-
-/// Centre of the storage crate and the length of its sides, in metres.
-const BOX: (Vec2, f32) = (Vec2::new(-2.0, 0.9), 0.8);
-
-/// Centre of the tool cabinet, right and back of the centre of the station.
-const CABINET: Vec2 = Vec2::new(2.1, -1.5);
 
 /// Returns the pose of the station on `lot`, in the frame of the base.
 #[cfg(test)]
@@ -102,59 +96,9 @@ fn dock(draft: &mut Draft) {
     draft.lamp(Glow::Dock, Vec3::new(0.0, 1.5, -1.3));
 }
 
-/// Returns the height of the highest ground under the square of half side `half` around `centre`.
-fn bed(draft: &Draft, centre: Vec2, half: f32) -> f32 {
-    [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
-        .map(|(x, z)| draft.ground(centre + Vec2::new(x, z) * half))
-        .into_iter()
-        .fold(f32::MIN, f32::max)
-}
-
-/// Adds the storage crate on four stubs with a case on top.
-fn stores(draft: &mut Draft) {
-    let (centre, half) = (BOX.0, BOX.1 * 0.5);
-    let floor = bed(draft, centre, half) + 0.06;
-    for (x, z) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-        draft.leg(
-            centre + Vec2::new(x, z) * (half - 0.07),
-            floor + 0.02,
-            0.05,
-            DARK,
-        );
-    }
-    let (lo, hi) = (centre - Vec2::splat(half), centre + Vec2::splat(half));
-    let lid = floor + BOX.1;
-    draft.deck(lo.extend(floor).xzy(), hi.extend(lid).xzy(), CRATE);
-    draft.deck(
-        Vec3::new(lo.x + 0.1, lid, lo.y + 0.15),
-        Vec3::new(lo.x + 0.6, lid + 0.35, lo.y + 0.6),
-        HATCH,
-    );
-}
-
-/// Adds the tool cabinet, set into the ground, with the hose reel on its side.
-fn cabinet(draft: &mut Draft) {
-    let low = bed(draft, CABINET, 0.45) - 0.3;
-    draft.deck(
-        Vec3::new(CABINET.x - 0.45, low, CABINET.y - 0.3),
-        Vec3::new(CABINET.x + 0.45, low + 2.0, CABINET.y + 0.3),
-        TRIM,
-    );
-    let reel = Vec3::new(CABINET.x, low + 1.3, CABINET.y + 0.3);
-    draft.draw(|soup| {
-        soup.slab(
-            reel - Vec3::splat(0.2),
-            reel + Vec3::new(0.2, 0.2, 0.12),
-            DARK,
-        )
-    });
-}
-
 /// Draws the station at its spot.
 pub fn build(draft: &mut Draft) {
     draft.stand(STATION, &POSTS, 0.0);
     shelter(draft);
     dock(draft);
-    stores(draft);
-    cabinet(draft);
 }

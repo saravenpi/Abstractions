@@ -16,7 +16,7 @@ use crate::render::reach;
 use crate::settings::{Persistent, Settings};
 use crate::ship::body::Ship;
 use crate::ship::cockpit::{Cockpit, Lamp as Signal};
-use crate::ship::mesh::{HEAD_LAMP, NOZZLE_Z, TIP_LAMPS};
+use crate::ship::mesh::{HEAD_LAMP, MODEL_NOZZLE_Z, TIP_LAMPS};
 
 /// A light of a ship, a child of the hull.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,8 +39,8 @@ pub const TIP_COLORS: [[f32; 3]; 2] = [[1.0, 0.05, 0.05], [0.05, 1.0, 0.12]];
 /// hull, so that its own nose casts no shadow in its beam.
 pub fn place(lamp: Lamp) -> Vec3 {
     match lamp {
-        Lamp::Main => Vec3::new(0.0, 0.2, NOZZLE_Z + 0.6),
-        Lamp::Lift => Vec3::new(0.0, -0.95, 0.2),
+        Lamp::Main => Vec3::new(0.0, 1.2, MODEL_NOZZLE_Z + 0.6),
+        Lamp::Lift => Vec3::new(0.0, -0.6, 0.2),
         Lamp::Head => HEAD_LAMP + Vec3::new(0.0, -0.07, -0.04),
         Lamp::Tip(side) => TIP_LAMPS[side.min(1)],
     }

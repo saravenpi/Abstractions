@@ -17,7 +17,7 @@ use crate::space::{Anchor, Placed, Rebased};
 
 /// Where the vortex leaves the left wing, in hull axes: the trailing edge of the tip. The right
 /// one mirrors it.
-const WING_TIP: Vec3 = Vec3::new(-3.2, -0.2, 2.35);
+const WING_TIP: Vec3 = Vec3::new(-5.1, 0.3, 0.7);
 
 /// Least metres between two points of a vortex trail and of a lamp streak, and the jump in
 /// metres over which either starts over: a ship in air covers under 60 m in a frame of 0.1 s,

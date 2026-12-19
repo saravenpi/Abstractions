@@ -23,14 +23,9 @@ pub enum Finish {
     Cell,
     /// Rubber of cables and hoses.
     Rubber,
-    /// Woven cloth of cushions, blankets and rugs.
-    Fabric,
-    /// Wood of the bench top.
-    Wood,
-    /// Leaves of the plants.
-    Plant,
-    /// Soil of the planters.
-    Soil,
+    /// Wood of the bench top. Its number is the slot of `hull.wesl`, which keeps the slots of the
+    /// finishes it no longer draws.
+    Wood = 8,
 }
 
 /// Number of finishes: the `FINISHES` of `hull.wesl`.
@@ -104,27 +99,15 @@ pub const FLOOR: Paint = Paint::new([0.3, 0.31, 0.32], Finish::Grate);
 /// Deep blue of the cells of a solar panel.
 pub const SOLAR: Paint = Paint::new([0.12, 0.15, 0.3], Finish::Cell);
 
-/// Off-white of the storage tanks.
-pub const TANK: Paint = Paint::new([0.8, 0.8, 0.77], Finish::Paint);
-
 /// Yellow of the hazard marks around the door and the repair cradle.
 pub const HAZARD: Paint = Paint::new([0.86, 0.68, 0.16], Finish::Paint);
-
-/// Rust red of the cushions.
-pub const SEAT: Paint = Paint::new([0.5, 0.24, 0.17], Finish::Fabric);
 
 /// Pale wood of the top of the workbench.
 pub const WOOD: Paint = Paint::new([0.56, 0.42, 0.26], Finish::Wood);
 
-/// Green of the leaves of the plants of the habitat.
-pub const LEAF: Paint = Paint::new([0.3, 0.5, 0.24], Finish::Plant);
-
-/// Dark brown of the soil of the planters.
-pub const SOIL: Paint = Paint::new([0.28, 0.2, 0.14], Finish::Soil);
-
 /// Every paint of the base, for the tests of their ranges.
 #[cfg(test)]
-pub const ALL: [Paint; 19] = [
-    HULL, BEVEL, TRIM, HATCH, DARK, CABLE, PANEL, CRATE, DECK, MARK, EDGE, FLOOR, SOLAR, TANK,
-    HAZARD, SEAT, WOOD, LEAF, SOIL,
+pub const ALL: [Paint; 15] = [
+    HULL, BEVEL, TRIM, HATCH, DARK, CABLE, PANEL, CRATE, DECK, MARK, EDGE, FLOOR, SOLAR, HAZARD,
+    WOOD,
 ];

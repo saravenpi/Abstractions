@@ -21,6 +21,15 @@ pub const NOZZLE_Z: f32 = 3.7;
 /// Radius in metres of the exit of a nozzle.
 pub const EXIT: f32 = 0.3;
 
+/// Where the exhaust of the two main engines leaves the tail of the `ship.glb` hull: x and y.
+pub const MODEL_ENGINES: [Vec2; 2] = [Vec2::new(-0.3, 1.2), Vec2::new(0.3, 1.2)];
+
+/// Where the exhaust of the main engines starts along z on the `ship.glb` hull.
+pub const MODEL_NOZZLE_Z: f32 = 4.72;
+
+/// Radius in metres of the exit of a main engine of the `ship.glb` hull.
+pub const MODEL_EXIT: f32 = 0.2;
+
 /// Sides of a pod and of a bell.
 pub(super) const SIDES: u32 = 18;
 

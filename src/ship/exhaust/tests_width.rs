@@ -8,7 +8,7 @@ use bevy::prelude::*;
 use super::shape::shape;
 use super::shells::jet_mesh;
 use crate::ship::flight::BOOST;
-use crate::ship::mesh::{EXIT, LIFT};
+use crate::ship::mesh::{LIFT, MODEL_EXIT as EXIT};
 
 /// Thrusts tried: a whisper, a quarter, half, full throttle and the boost.
 fn thrusts() -> [f32; 5] {

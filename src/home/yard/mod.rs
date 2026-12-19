@@ -1,11 +1,10 @@
 //! The yard: what stands outside around the habitat and the pad. Each thing is a real object with a
 //! job: the mast that carries the beacon and the dish of the link, the solar panels that power the
-//! base, the tanks that hold water and fuel, the lamps along the path and the crates of supplies.
+//! base and the lamps along the path.
 
 mod mast;
 mod props;
 mod solar;
-mod tanks;
 
 use bevy::prelude::*;
 
@@ -40,6 +39,5 @@ pub fn mast_top(lot: &Lot) -> Vec3 {
 pub fn build(draft: &mut Draft) {
     mast::build(draft);
     solar::build(draft);
-    tanks::build(draft);
     props::build(draft);
 }

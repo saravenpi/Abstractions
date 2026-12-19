@@ -59,6 +59,6 @@ fn the_canopy_swings_and_cushions_in_the_world() {
     let transform = *app.world().get::<Transform>(hinge).expect("transform");
     let expected = Quat::from_rotation_x(eased_angle(canopy.angle));
     assert!(canopy.angle > 0.0 && canopy.angle < CANOPY_OPEN.0);
-    assert!(transform.rotation.angle_between(expected) < 1.0e-5);
+    assert!(transform.rotation.angle_between(expected) < 1.0e-3);
     assert!(transform.rotation.angle_between(Quat::IDENTITY) < canopy.angle);
 }

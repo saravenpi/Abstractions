@@ -100,17 +100,19 @@ pub fn angle(radius: f64, distance: f64) -> f32 {
 }
 
 /// Returns the star of the current system ready to be placed: a disc of its true angular size,
-/// which shrinks as the camera leaves it and is gone once it is under [`STAR_POINT`]. No star
-/// is drawn larger than it is, so between the stars there is no sun.
+/// which shrinks as the camera leaves it but never under a steady dot of [`STAR_POINT`] while the
+/// camera is inside the system, so the sun stays in the sky of every planet and of the space
+/// between them, at any speed. Past the reach of the system the star field draws it.
 fn star(scene: &Scene) -> Option<Orb> {
-    let radius = scene.local.0.as_ref()?.system.star.radius;
+    let star = &scene.local.0.as_ref()?.system.star;
+    let distance = scene.vantage.observer.eye.length();
     Some(Orb {
         pos: DVec3::ZERO,
         turn: DQuat::IDENTITY,
-        radius,
-        carried: radius * STAR_REACH,
-        least_angle: 0.0,
-        shown: angle(radius, scene.vantage.observer.eye.length()) >= STAR_POINT,
+        radius: star.radius,
+        carried: star.radius * STAR_REACH,
+        least_angle: STAR_POINT,
+        shown: distance <= system_reach(star) || angle(star.radius, distance) >= STAR_POINT,
     })
 }
 

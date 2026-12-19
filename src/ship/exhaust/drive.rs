@@ -9,7 +9,7 @@ use super::shape::{Shape, shape, warp};
 use super::state::Exhaust;
 use super::tune::{BOOST_SHIMMER, GIMBAL_MAX, OFF, RCS_LENGTH, SCROLL};
 use crate::ship::flight::BOOST;
-use crate::ship::mesh::{EXIT, LIFT};
+use crate::ship::mesh::{LIFT, MODEL_EXIT};
 
 /// Returns the look of the plumes of `kind` of a ship: for a main engine the warp plume or the
 /// thrust plume, whichever is longer, for a lift nozzle its thrust plume, and for the attitude
@@ -17,8 +17,8 @@ use crate::ship::mesh::{EXIT, LIFT};
 pub(super) fn look(kind: Kind, exhaust: &Exhaust) -> Shape {
     match kind {
         Kind::Main => {
-            let thrust = shape(EXIT, exhaust.main, exhaust.air);
-            let streak = warp(EXIT, exhaust.warp);
+            let thrust = shape(MODEL_EXIT, exhaust.main, exhaust.air);
+            let streak = warp(MODEL_EXIT, exhaust.warp);
             if streak.length > thrust.length {
                 streak
             } else {

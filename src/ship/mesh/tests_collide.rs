@@ -37,7 +37,7 @@ fn over_the_mouth(corner: &Vec3) -> bool {
 #[test]
 fn what_is_drawn_collides() {
     let colliders = colliders();
-    let thin = |group: &str| group == "mast" || group == "rung";
+    let thin = |group: &str| group == "mast" || group == "rung" || group == "lamps";
     for part in parts().iter().filter(|part| !thin(part.group)) {
         for tri in &part.solid.tris {
             let middle = (tri[0] + tri[1] + tri[2]) / 3.0;

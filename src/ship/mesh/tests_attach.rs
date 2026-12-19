@@ -11,11 +11,20 @@ use super::parts::{Part, parts};
 use super::shell::MOUTH;
 use super::tests_graph::{Key, find, holds, key, triangles, volumes};
 
+/// Returns the parts of the procedural hull: the lights stand at the tips of the `ship.glb` hull, not
+/// on it.
+fn hull_parts() -> Vec<Part> {
+    let all = parts();
+    all.into_iter()
+        .filter(|part| part.group != "lamps")
+        .collect()
+}
+
 /// The fixed parts of the ship are one piece: connected by shared corners, or by corners sunk
 /// into the part that carries them.
 #[test]
 fn nothing_floats() {
-    let all = parts();
+    let all = hull_parts();
     let points: Vec<HashMap<Key, Vec3>> = all
         .iter()
         .map(|part| triangles(part).into_iter().map(|p| (key(p), p)).collect())

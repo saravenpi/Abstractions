@@ -16,11 +16,6 @@
           name = "abstractions-landing";
           tag = version;
           port = 80;
-          pathsToLink = [
-            "/bin"
-            "/etc"
-            "/usr"
-          ];
         };
         filetConfig = {
           ignore = [
@@ -61,28 +56,6 @@
         packages =
           pkgs:
           let
-            nginxConf = pkgs.writeText "nginx.conf" ''
-              pid /tmp/nginx.pid;
-              error_log /dev/stderr warn;
-
-              events {
-                  worker_connections 1024;
-              }
-
-              http {
-                  include ${pkgs.mailcap}/etc/nginx/mime.types;
-                  default_type application/octet-stream;
-                  access_log /dev/stdout;
-
-                  client_body_temp_path /var/cache/nginx/client_temp;
-                  proxy_temp_path /var/cache/nginx/proxy_temp;
-                  fastcgi_temp_path /var/cache/nginx/fastcgi_temp;
-                  uwsgi_temp_path /var/cache/nginx/uwsgi_temp;
-                  scgi_temp_path /var/cache/nginx/scgi_temp;
-
-                  include /etc/nginx/conf.d/*.conf;
-              }
-            '';
             siteRoot = lib.cleanSourceWith {
               src = ./site;
               filter =
@@ -96,23 +69,30 @@
                   "tools"
                 ]);
             };
-            landingBin = pkgs.writeShellScriptBin "abstractions-landing" ''
-              mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp /var/cache/nginx/fastcgi_temp /var/cache/nginx/uwsgi_temp /var/cache/nginx/scgi_temp || true
-              exec ${pkgs.nginx}/bin/nginx -p /tmp -c /etc/nginx/nginx.conf -g 'daemon off;' -e /dev/stderr "$@"
+            caddyfile = pkgs.writeText "abstractions-landing-Caddyfile" ''
+              {
+                admin off
+              }
+
+              :80 {
+                root * ${siteRoot}
+                encode zstd gzip
+                header {
+                  X-Frame-Options "DENY"
+                  X-Content-Type-Options "nosniff"
+                  Referrer-Policy "strict-origin-when-cross-origin"
+                }
+                file_server
+              }
             '';
-            landing = pkgs.stdenvNoCC.mkDerivation {
-              pname = "abstractions-landing";
-              inherit version;
-              dontUnpack = true;
-              installPhase = ''
-                mkdir -p "$out/bin" "$out/etc/nginx/conf.d" "$out/usr/share/nginx/html"
-                cp "${landingBin}/bin/abstractions-landing" "$out/bin/abstractions-landing"
-                cp "${nginxConf}" "$out/etc/nginx/nginx.conf"
-                cp "${./site/nginx.conf}" "$out/etc/nginx/conf.d/default.conf"
-                cp "${./site/security-headers.conf}" "$out/etc/nginx/security-headers.conf"
-                cp -r "${siteRoot}/." "$out/usr/share/nginx/html/"
+            landing = pkgs.writeShellApplication {
+              name = "abstractions-landing";
+              runtimeInputs = [ pkgs.caddy ];
+              text = ''
+                export XDG_DATA_HOME=/tmp/caddy-data
+                export XDG_CONFIG_HOME=/tmp/caddy-config
+                exec caddy run --adapter caddyfile --config ${caddyfile}
               '';
-              meta.mainProgram = "abstractions-landing";
             };
           in
           {

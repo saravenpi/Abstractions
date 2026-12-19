@@ -12,7 +12,7 @@ mod rim;
 mod tests_rim;
 
 pub use self::rim::halo_scale;
-use self::rim::{RIM_PEAK, scale_share};
+use self::rim::{rim_luminance, scale_share};
 
 use super::air::Air;
 use super::bodies::{Body, angle};
@@ -95,47 +95,46 @@ impl Material for HaloMaterial {
     }
 }
 
+/// Query item read per atmospheric halo entity in [`light_halos`].
+type HaloRow<'a> = (
+    &'a Body,
+    &'a Transform,
+    &'a MeshMaterial3d<HaloMaterial>,
+    &'a Visibility,
+);
+
 /// Lights every halo from its star, in the colour and strength of the air of its planet, with the
 /// shell where [`halo_scale`] puts it this frame and the scale height of its air; the halo of the
 /// planet below fades in above its air. A material is written only when what it holds changes, and
 /// a halo that is hidden keeps the light it was last given.
-fn light_halos(
-    scene: Scene,
-    halos: Query<(
-        &Body,
-        &Transform,
-        &MeshMaterial3d<HaloMaterial>,
-        &Visibility,
-    )>,
-    mut materials: ResMut<Assets<HaloMaterial>>,
-) {
+fn light_halos(scene: Scene, halos: Query<HaloRow>, mut materials: ResMut<Assets<HaloMaterial>>) {
     let vantage = &scene.vantage;
-    let local = scene.local.0.as_ref();
-    let star = local.map_or(Vec3::ONE, |near| near.system.star.color);
+    let star = scene.local.0.as_ref().map(|near| &near.system.star);
+    let color = star.map_or(Vec3::ONE, |s| s.color);
+    let leaving = smoothstep(1.0, 1.8, vantage.altitude / vantage.atmosphere.max(1.0));
     for (body, transform, handle, seen) in &halos {
-        let Body::Halo(id) = *body else {
-            continue;
-        };
+        let Body::Halo(id) = *body else { continue };
         let (Some((planet, pos)), Some(old)) = (scene.body(id), materials.get(&handle.0)) else {
             continue;
         };
         if *seen == Visibility::Hidden && old.halo != HaloUniform::default() {
             continue;
         }
-        let glow = Air::of(&planet.record).halo(star);
-        let leaving = smoothstep(1.0, 1.8, vantage.altitude / vantage.atmosphere.max(1.0));
-        let strength = if vantage.is(id) { leaving } else { 1.0 };
+        let glow = Air::of(&planet.record).halo(color);
+        let weight = glow.w * if vantage.is(id) { leaving } else { 1.0 };
         let size = angle(planet.radius, pos.distance(vantage.observer.eye));
         let halo = HaloUniform {
-            color: glow.truncate().extend(glow.w * strength * RIM_PEAK),
+            color: glow
+                .truncate()
+                .extend(rim_luminance(weight, star, pos.length())),
             light: vantage.sunward(pos).extend(halo_scale(planet, size)),
             orb: transform.translation.extend(transform.scale.x),
             height: Vec4::new(scale_share(planet), 0.0, 0.0, 0.0),
         };
         if halo != old.halo
-            && let Some(mut material) = materials.get_mut(&handle.0)
+            && let Some(mut mat) = materials.get_mut(&handle.0)
         {
-            material.halo = halo;
+            mat.halo = halo;
         }
     }
 }

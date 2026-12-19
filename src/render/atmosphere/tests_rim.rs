@@ -70,7 +70,7 @@ fn the_halo_shader_falls_off_with_the_scale_height() {
     let wesl = include_str!("../atmosphere.wesl");
     assert!(wesl.contains("exp(-alt / max(halo.height.x"));
     assert!(wesl.contains("dot(normalize(perp), halo.light.xyz)"));
-    assert!(wesl.contains("const SUN_EDGE: vec2<f32> = vec2<f32>(-0.25, 0.5);"));
+    assert!(wesl.contains("const SUN_EDGE: vec2<f32> = vec2<f32>(-0.12, 0.65);"));
     assert!(!wesl.contains("facing"));
 }
 

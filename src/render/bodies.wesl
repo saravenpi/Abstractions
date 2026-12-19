@@ -58,7 +58,6 @@ const ROUGHNESS: f32 = 0.95;
 const REFLECTANCE: f32 = 0.05;
 const SHELL: f32 = 1.5;
 const QUARTER: f32 = 0.78539816;
-const SCATTER: f32 = 0.0795775;
 
 fn ring_shade(n: vec3<f32>, l: vec3<f32>) -> f32 {
     let outer = body.rings.y;
@@ -224,13 +223,13 @@ fn seen(in: VertexOutput) -> Seen {
     return out;
 }
 
-fn veiled(lit: vec3<f32>, sun: vec3<f32>, facing: f32) -> vec3<f32> {
+fn veiled(lit: vec3<f32>, sky: vec3<f32>, facing: f32) -> vec3<f32> {
     let share = place.colour.w;
     if (share <= 0.0) {
         return lit;
     }
     let through = mix(vec3<f32>(1.0), transmit(facing, place.star.w), share);
-    let haze = sun * (SCATTER * place.air.z) * view.exposure;
+    let haze = sky * (place.air.z * view.exposure);
     return lit * through + haze * (vec3<f32>(1.0) - through);
 }
 
@@ -279,7 +278,7 @@ fn afar(in: PbrInput, n: vec3<f32>, facing: f32, limb: f32, ember: vec3<f32>) ->
     let here = light_at(place, dot(n, l), 0.0);
     let direct = here.sun * (sun_response(in, l) * (ring_shade(n, l) * eclipsed(n, l, body.light.w) * place.air.z));
     let around = sky_response(in) * here.sky * place.air.z;
-    var lit = veiled((direct + around) * limb * view.exposure + ember, here.sun, facing);
+    var lit = veiled((direct + around) * limb * view.exposure + ember, here.sky + here.glow, facing);
     let luma = dot(lit, vec3<f32>(0.2126, 0.7152, 0.0722));
     let resolved = body.map.z;
     if (resolved < 0.999 && luma > 0.95) {

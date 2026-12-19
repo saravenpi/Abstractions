@@ -147,14 +147,17 @@ fn try_named(
     }
 }
 
-/// Blanks the procedural cockpit interior, canopy, controls and display quads when `ship.glb`
-/// replaces the hull without supplying its own `Canopy` or `Cockpit` nodes.
+/// Blanks the procedural cockpit interior, canopy, controls, display quads and floating lamp
+/// boxes when `ship.glb` replaces the hull without supplying its own `Canopy` or `Cockpit` nodes.
 fn blank_cockpit(meshes: &mut Assets<Mesh>, looks: &mut Looks, swaps: &mut HandleSwaps) {
     let blank = meshes.add(empty_mesh());
     let mut clear = |slot: &mut Handle<Mesh>| {
         swaps.meshes.push((slot.clone(), blank.clone()));
         *slot = blank.clone();
     };
+    for part in &mut looks.lamps {
+        clear(&mut part.0);
+    }
     for part in &mut looks.cockpit.fixed {
         clear(&mut part.0);
     }

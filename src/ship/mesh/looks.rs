@@ -23,7 +23,7 @@ pub struct Looks {
     /// The far hull, one mesh with its plating painted in its vertex colours.
     pub(super) far: Part,
     /// The red, green and white lights.
-    lamps: [Part; 3],
+    pub(super) lamps: [Part; 3],
     /// One leg of the gear.
     pub(super) leg: Handle<Mesh>,
     /// The exhaust.

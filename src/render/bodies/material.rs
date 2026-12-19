@@ -195,12 +195,13 @@ impl Material for BodyMaterial {
         Ok(())
     }
 
-    /// Sorts the veil furthest, then the cloud shell, then the halo around the same centre.
+    /// Sorts the veil before planetary cloud shells (both near and far), and cloud shells before
+    /// atmospheric halos and foreground effects such as ship exhaust.
     fn depth_bias(&self) -> f32 {
         if self.veil {
-            -self.body.orb.w
+            -1.0e10
         } else if self.clouds {
-            -0.5 * self.body.orb.w
+            -1.0e9
         } else {
             0.0
         }

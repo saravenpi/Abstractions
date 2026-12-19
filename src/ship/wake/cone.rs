@@ -19,7 +19,7 @@ use crate::speed::cone;
 use crate::speed::tune::CONE_ALPHA;
 
 /// Share of the hull radius the cone is long, wide at its base, and sits behind the hull centre.
-const SHAPE: (f32, f32, f32) = (1.7, 0.95, 0.5);
+const SHAPE: (f32, f32, f32) = (1.85, 1.22, 0.35);
 
 /// Linear colour of the vapour: white with a hint of blue.
 const TINT: Vec3 = Vec3::new(0.93, 0.96, 1.0);

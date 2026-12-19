@@ -23,15 +23,16 @@ struct Ray {
 
 const ROOT_PI: f32 = 1.7724539;
 const GAIN: f32 = 2.0;
-const SHOCK_TIP: f32 = 0.972;
-const SHOCK_OPEN: f32 = 2.82;
+const SHOCK_TIP: f32 = 1.24;
+const SHOCK_OPEN: f32 = 0.72;
 const SHOCK_THICK: f32 = 0.05;
-const NOSE: f32 = 0.956;
-const NOSE_ROOF: f32 = -0.037;
-const WING_ROOT: vec3<f32> = vec3<f32>(0.289, 0.100, -0.020);
-const WING_CRANK: vec3<f32> = vec3<f32>(0.022, 0.278, -0.037);
-const WING_TIP: vec3<f32> = vec3<f32>(-0.378, 0.711, -0.046);
-const TAIL: f32 = -0.75;
+const NOSE: f32 = 0.880;
+const NOSE_ROOF: f32 = -0.084;
+const WING_ROOT: vec3<f32> = vec3<f32>(0.984, 0.529, 0.047);
+const WING_CRANK: vec3<f32> = vec3<f32>(0.402, 0.853, 0.002);
+const WING_TIP: vec3<f32> = vec3<f32>(0.056, 1.140, -0.007);
+const STREAMER_TIP: vec3<f32> = vec3<f32>(-0.144, 1.140, -0.078);
+const TAIL: f32 = -1.04;
 const FLOW: f32 = 3.0;
 const CANOPY: f32 = 1.5;
 
@@ -62,7 +63,7 @@ fn sheet(ray: Ray, t: f32, time: f32) -> f32 {
     let across = dot(cross, cross);
     let normal = normalize(vec3<f32>(1.0, 2.0 * SHOCK_OPEN * cross.x, 2.0 * SHOCK_OPEN * cross.y));
     let facing = max(abs(dot(normal, ray.d)), 0.12);
-    let strength = 0.35 + 1.4 * exp(-across / 0.08);
+    let strength = 0.35 + 1.4 * exp(-across / 0.35);
     let fade = smoothstep(-1.6, -0.5, p.x);
     let ripple = 0.85 + 0.15 * sin(atan2(cross.y, cross.x) * 5.0 + time * 3.0 + p.x * 4.0);
     return SHOCK_THICK * strength * fade * ripple / facing;
@@ -105,7 +106,7 @@ fn edges(ray: Ray) -> f32 {
 }
 
 fn envelope(ray: Ray) -> f32 {
-    let body = tube(ray, vec3<f32>(0.71, 0.0, 0.0), vec3<f32>(-0.53, 0.0, 0.0), vec2<f32>(0.127, 0.23));
+    let body = tube(ray, vec3<f32>(0.88, 0.0, -0.04), vec3<f32>(-0.95, 0.0, 0.04), vec2<f32>(0.22, 0.36));
     return 0.7 * body.x * mix(1.0, 0.5, body.y);
 }
 
@@ -117,9 +118,9 @@ fn wake(ray: Ray, time: f32) -> f32 {
 
 fn streamers(ray: Ray, time: f32, rough: f32) -> f32 {
     var sources = array<vec3<f32>, 3>(
-        WING_TIP,
-        WING_TIP * vec3<f32>(1.0, -1.0, 1.0),
-        vec3<f32>(TAIL, 0.0, 0.12),
+        STREAMER_TIP,
+        STREAMER_TIP * vec3<f32>(1.0, -1.0, 1.0),
+        vec3<f32>(TAIL, 0.0, 0.08),
     );
     var sum = 0.0;
     for (var j = 0; j < 3; j++) {

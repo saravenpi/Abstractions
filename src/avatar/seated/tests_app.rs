@@ -110,7 +110,7 @@ fn the_seated_body_is_drawn_and_has_no_collider() {
     }
     app.insert_resource(BodyFade(0.0));
     app.update();
-    assert_eq!(*app.world().resource::<Shown>(), Shown::FirstPerson);
+    assert_eq!(*app.world().resource::<Shown>(), Shown::Hidden);
     assert_eq!(
         drawn(&mut app),
         (

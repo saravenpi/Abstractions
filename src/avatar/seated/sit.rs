@@ -20,13 +20,14 @@ const SHOW_HEAD: f32 = 0.5;
 
 /// Returns where the head of the pilot looks and how much of the body is drawn, for the look
 /// angles `heading` of the view around the nose and the body `fade` of the camera rig: at the
-/// eyes the head follows the view and is hidden, behind the ship it faces ahead and is drawn.
+/// eyes the seated body is hidden so the closed hull and pilot torso never block the view; behind
+/// the ship it faces ahead and is drawn.
 pub fn piloting(heading: &Heading, fade: f32) -> (Vec2, Shown) {
     let fade = fade.clamp(0.0, 1.0);
     let look = Vec2::new(wrap(heading.yaw), heading.pitch) * (1.0 - fade);
     let shown = match fade > SHOW_HEAD {
         true => Shown::Full,
-        false => Shown::FirstPerson,
+        false => Shown::Hidden,
     };
     (look, shown)
 }

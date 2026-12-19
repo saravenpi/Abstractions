@@ -163,7 +163,7 @@ pub fn lamps() -> [Solid; 3] {
         lamp.slab(lo, hi);
         lamp
     };
-    let mut white = lamp(Vec3::new(-0.012, 2.0, 3.86), Vec3::new(0.012, 2.07, 3.98));
+    let mut white = lamp(Vec3::new(-0.012, 1.25, 3.86), Vec3::new(0.012, 1.32, 3.98));
     let lens = Vec3::new(0.05, 0.05, 0.05);
     white.merge(&lamp(HEAD_LAMP - lens, HEAD_LAMP + lens), Vec3::ZERO);
     let [red, green] = TIP_LAMPS.map(|at| lamp(at - TIP_LAMP, at + TIP_LAMP));

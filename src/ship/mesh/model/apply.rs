@@ -147,15 +147,50 @@ fn try_named(
     }
 }
 
-/// Swaps optional `Far`, `Leg`, `Canopy`, `CanopyGlass` and `Cockpit` nodes into `looks`.
+/// Blanks the procedural cockpit interior, canopy, controls and display quads when `ship.glb`
+/// replaces the hull without supplying its own `Canopy` or `Cockpit` nodes.
+fn blank_cockpit(meshes: &mut Assets<Mesh>, looks: &mut Looks, swaps: &mut HandleSwaps) {
+    let blank = meshes.add(empty_mesh());
+    let mut clear = |slot: &mut Handle<Mesh>| {
+        swaps.meshes.push((slot.clone(), blank.clone()));
+        *slot = blank.clone();
+    };
+    for part in &mut looks.cockpit.fixed {
+        clear(&mut part.0);
+    }
+    for part in &mut looks.cockpit.canopy {
+        clear(&mut part.0);
+    }
+    for part in &mut looks.cockpit.levers {
+        clear(&mut part.0);
+    }
+    clear(&mut looks.cockpit.pedal.0);
+    clear(&mut looks.cockpit.strap.0);
+    clear(&mut looks.cockpit.screen);
+}
+
+/// Swaps optional `Far`, `Leg`, `Canopy`, `CanopyGlass` and `Cockpit` nodes into `looks`, and
+/// hides the procedural cockpit when `hull` is overridden without cockpit replacement nodes.
 pub(super) fn apply_extras(
     gltf: &Gltf,
     stores: &GltfStores,
     looks: &mut Looks,
     pending: &mut Vec<Handle<Image>>,
-    (materials, swaps, hull): (&mut Assets<StandardMaterial>, &mut HandleSwaps, bool),
+    (meshes, materials, swaps, hull): (
+        &mut Assets<Mesh>,
+        &mut Assets<StandardMaterial>,
+        &mut HandleSwaps,
+        bool,
+    ),
 ) {
     apply_leg_and_far(gltf, stores, looks, pending, (materials, swaps, hull));
+    let has_cockpit = ["Canopy", "CanopyGlass", "Cockpit"]
+        .into_iter()
+        .any(|name| resolve_named_part(gltf, &stores.nodes, &stores.meshes, name).is_some());
+    if hull && !has_cockpit {
+        blank_cockpit(meshes, looks, swaps);
+        return;
+    }
     let (glass, frame) = looks.cockpit.canopy.split_at_mut(1);
     for (name, slot) in [("Canopy", &mut frame[0]), ("CanopyGlass", &mut glass[0])] {
         let target = (&mut slot.0, &mut slot.1);

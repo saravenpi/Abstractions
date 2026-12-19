@@ -135,7 +135,7 @@ fn the_head_turns_with_the_view_at_the_eyes() {
     };
     let (look, shown) = piloting(&heading, 0.0);
     assert!((look - Vec2::new(7.0 - std::f32::consts::TAU, -0.4)).length() < 1.0e-5);
-    assert_eq!(shown, Shown::FirstPerson);
+    assert_eq!(shown, Shown::Hidden);
     assert_eq!(piloting(&heading, 1.0), (Vec2::ZERO, Shown::Full));
     let mut last = look;
     for step in 1..=100 {

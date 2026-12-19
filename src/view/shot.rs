@@ -18,9 +18,10 @@ pub const FACE: Vec3 = Vec3::new(0.0, 0.22, -0.16);
 /// Height above the centre of the body of the pivot the third person camera orbits: just above the shoulders.
 const SHOULDERS: f32 = 0.8;
 
-/// Eyes of the pilot of the ship at rest, as multiples of its radius: under the canopy, ahead
-/// of the centre. The neck they turn on is [`FACE`] behind and under them.
-const SEAT: Vec3 = Vec3::new(0.0, 0.2, -0.29);
+/// Eyes of the pilot of the ship at rest, as multiples of its radius: over the forward canopy
+/// crest looking clearly over the nose and wings. The neck they turn on is [`FACE`] behind and
+/// under them.
+const SEAT: Vec3 = Vec3::new(0.0, 0.30, -0.50);
 
 /// Boom of the chase camera as multiples of the radius of the ship: above and behind. From there
 /// the sphere that holds the ship fits in a 75 degree field of view.

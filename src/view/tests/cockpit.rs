@@ -10,7 +10,7 @@ use crate::view::tune::{COCKPIT_TURN, COCKPIT_UP};
 use crate::view::{FACE, Kind, Moment, Rig, ViewPrefs};
 
 /// The neck of the pilot in the axes of a ship of 4.5 m: the pivot of the first person view.
-const NECK: Vec3 = Vec3::new(0.0, 0.68, -1.145);
+const NECK: Vec3 = Vec3::new(0.0, 1.13, -2.09);
 
 /// Returns a ship of 4.5 m seen with `prefs`, at rest in open space.
 fn ship(prefs: ViewPrefs) -> Moment {

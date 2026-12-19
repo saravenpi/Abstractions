@@ -24,15 +24,15 @@ pub struct Kit {
     /// The fixed interior: the frame, the plates and the accents of the cabin, and the tub.
     pub(in crate::ship) fixed: Vec<Drawn>,
     /// The centre stick, the throttle lever, the gear lever and the warp switch.
-    pub(super) levers: [Drawn; 4],
+    pub(in crate::ship) levers: [Drawn; 4],
     /// The rudder pedal.
-    pub(super) pedal: Drawn,
+    pub(in crate::ship) pedal: Drawn,
     /// The loose strap.
-    pub(super) strap: Drawn,
+    pub(in crate::ship) strap: Drawn,
     /// The glass and the frame of the canopy, built around its hinge.
     pub(in crate::ship) canopy: [Drawn; 2],
     /// The unit square, centred, that the displays are drawn on.
-    pub(super) screen: Handle<Mesh>,
+    pub(in crate::ship) screen: Handle<Mesh>,
 }
 
 impl Kit {

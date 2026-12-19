@@ -30,7 +30,7 @@ mod tests_width;
 use bevy::prelude::*;
 
 pub use jets::fit as fit_plumes;
-pub use lights::{Lamp as HullLamp, TIP_COLORS, fit as fit_lights, place as lamp_place};
+pub use lights::{Lamp as HullLamp, fit as fit_lights, place as lamp_place};
 pub use shells::jet_mesh;
 pub use state::Exhaust;
 #[cfg(test)]

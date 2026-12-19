@@ -24,6 +24,9 @@ use crate::space::{Anchor, Frame, Placed, up};
 /// Radius in metres of the nose the wake leaves from, about the hull.
 const NOSE: f32 = 4.5;
 
+/// Nose point of `ship.glb` in hull axes where the glowing entry trail and gas puffs originate.
+const NOSE_AT: DVec3 = DVec3::new(0.0, -0.38, -3.96);
+
 /// Heat of the plasma, 0 to 1, under which the wake sheds nothing and lets its trail go.
 const FROM: f32 = 0.04;
 
@@ -169,7 +172,7 @@ pub fn wake(
 ) {
     let (ship, placed) = *hull;
     let (glow, colour) = (heat.glow.heat, start(heat.glow.color));
-    let nose = placed.pos + placed.rot * (DVec3::NEG_Z * f64::from(NOSE));
+    let nose = placed.pos + placed.rot * NOSE_AT;
     lay(
         &mut commands,
         &mut wakes,

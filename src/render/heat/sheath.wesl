@@ -86,8 +86,18 @@ fn shock(ray: Ray, time: f32) -> f32 {
 }
 
 fn stagnation(ray: Ray) -> f32 {
-    let tip = vec3<f32>(NOSE, 0.0, NOSE_ROOF);
-    return 10.0 * tube(ray, tip, tip - vec3<f32>(0.09, 0.0, -0.006), vec2<f32>(0.012, 0.022)).x;
+    let mirror = vec3<f32>(1.0, -1.0, 1.0);
+    let nose_l = vec3<f32>(NOSE, -0.10, NOSE_ROOF);
+    let nose_r = vec3<f32>(NOSE, 0.10, NOSE_ROOF);
+    let bar = tube(ray, nose_l, nose_r, vec2<f32>(0.032, 0.032)).x;
+    let prong_r = tube(ray, WING_ROOT, WING_ROOT - vec3<f32>(0.14, -0.05, 0.0), vec2<f32>(0.028, 0.038)).x;
+    let prong_l = tube(
+        ray,
+        WING_ROOT * mirror,
+        (WING_ROOT - vec3<f32>(0.14, -0.05, 0.0)) * mirror,
+        vec2<f32>(0.028, 0.038),
+    ).x;
+    return 4.5 * (bar + prong_r + prong_l);
 }
 
 fn edges(ray: Ray) -> f32 {

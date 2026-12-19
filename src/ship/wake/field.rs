@@ -11,7 +11,6 @@ use super::{Air, Flown, lamp_heat, lamp_life, vortex_heat};
 use crate::gear::{Look, air_density};
 use crate::render::{CloudCrossing, DayClock, GameCamera, Palette, daylight};
 use crate::ship::drag::SEA_DENSITY;
-use crate::ship::exhaust::TIP_COLORS;
 use crate::space::{Anchor, Frame, altitude, up};
 use crate::speed::{contrail, moisture, persistence, saturation};
 use crate::universe::heights;
@@ -128,9 +127,10 @@ impl Field<'_, '_> {
                 let pale = self.sky().lerp(Vec3::ONE, 0.55) * 2.4;
                 (vortex_heat(air), 0.06, 5.0, VORTEX_LIFE, pale)
             }
-            Source::Lamp(side) => {
-                let own = Vec3::from_array(TIP_COLORS[side.min(1)]) * 4.0;
-                (lamp_heat(air), 0.03, 1.0, lamp_life(air.thick), own)
+            Source::Lamp(_) => {
+                let mist = self.sky().lerp(Vec3::ONE, 0.72) * 1.1;
+                let heat = lamp_heat(air) * air.thick.clamp(0.0, 1.0);
+                (heat, 0.035, 2.5, lamp_life(air.thick), mist)
             }
             Source::Contrail => {
                 let lit = self.sky().lerp(Vec3::ONE, 0.75) * (0.2 + 1.4 * air.day.clamp(0.0, 1.0));
